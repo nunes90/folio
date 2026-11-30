@@ -43,12 +43,14 @@ function catalogo(
             nome: "Heart",
             idioma: "en-US",
             genero: "feminina",
+            nota: "A" as string | null,
           },
           {
             id: "bm_george",
             nome: "George",
             idioma: "en-GB",
             genero: "masculina",
+            nota: "C",
           },
         ],
       },
@@ -142,30 +144,61 @@ describe("PainelVoz (seção Voz)", () => {
 
     estado = catalogo(true);
     avisoDoCore({ tipo: "concluido", modelo: "kokoro" });
-    const george = (await screen.findByRole("radio", {
-      name: /George/,
-    })) as HTMLInputElement;
-    // Concluído: o foco vai à primeira opção da voz, não se perde com o "Cancelar".
-    await waitFor(() =>
-      expect(document.activeElement).toBe(
-        screen.getByRole("checkbox", {
-          name: "Usar a voz natural em livros em inglês",
-        }),
-      ),
-    );
-    expect(
-      (screen.getByRole("radio", { name: /Heart/ }) as HTMLInputElement)
-        .checked,
-    ).toBe(true);
-    await fireEvent.click(george);
-    expect(onMudar).toHaveBeenCalledWith({ vozNatural: "bm_george" });
-
-    const emIngles = screen.getByRole("checkbox", {
-      name: "Usar a voz natural em livros em inglês",
-    }) as HTMLInputElement;
-    expect(emIngles.checked).toBe(true);
-    await fireEvent.click(emIngles);
+    // Concluído: o foco vai à escolha da voz, não se perde com o "Cancelar".
+    const ingles = (await screen.findByRole("combobox", {
+      name: "Livros em inglês",
+    })) as HTMLSelectElement;
+    await waitFor(() => expect(document.activeElement).toBe(ingles));
+    expect(ingles.value).toBe("af_heart");
+    // Um controle só: escolher uma voz liga a voz natural e a escolhe.
+    await fireEvent.change(ingles, { target: { value: "bm_george" } });
+    expect(onMudar).toHaveBeenCalledWith({
+      vozNaturalEmIngles: true,
+      vozNatural: "bm_george",
+    });
+    await fireEvent.change(ingles, { target: { value: "sistema" } });
     expect(onMudar).toHaveBeenCalledWith({ vozNaturalEmIngles: false });
+  });
+
+  it("o menu de cada idioma: a voz do sistema primeiro, depois as naturais com a descrição", async () => {
+    estado = catalogo(true);
+    renderizar({ vozNatural: "bm_george" });
+    const ingles = (await screen.findByRole("combobox", {
+      name: "Livros em inglês",
+    })) as HTMLSelectElement;
+    // O modelo e a nota do autor (quando há) em cada opção, para comparar antes de ouvir.
+    expect([...ingles.options].map((o) => o.textContent?.trim())).toEqual([
+      "Voz do sistema",
+      "Heart — Kokoro, nota A · inglês americano, feminina",
+      "George — Kokoro, nota C · inglês britânico, masculina",
+    ]);
+    expect(ingles.value).toBe("bm_george");
+    expect(screen.getByText(/outros idiomas/)).toBeTruthy();
+    // O que a nota mede, dito uma vez.
+    expect(screen.getByText(/nota é a do autor do Kokoro/)).toBeTruthy();
+  });
+
+  it("com a voz do sistema escolhida, não há amostra (ela é da voz natural)", async () => {
+    estado = catalogo(true);
+    renderizar({ vozNaturalEmIngles: false });
+    const ingles = (await screen.findByRole("combobox", {
+      name: "Livros em inglês",
+    })) as HTMLSelectElement;
+    expect(ingles.value).toBe("sistema");
+    expect(screen.queryByRole("button", { name: /Ouvir amostra/ })).toBeNull();
+  });
+
+  it("os downloads ficam em Gerenciar vozes, recolhido quando já há voz baixada", async () => {
+    estado = catalogo(true);
+    renderizar();
+    const gerenciar = await screen.findByRole("button", {
+      name: "Gerenciar vozes",
+    });
+    expect(gerenciar.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("button", { name: "Remover a voz natural…" })).toBeNull();
+    await fireEvent.click(gerenciar);
+    expect(gerenciar.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("button", { name: "Remover a voz natural…" })).toBeTruthy();
   });
 
   it("amostra da voz escolhida e remover com confirmação", async () => {
@@ -203,6 +236,7 @@ describe("PainelVoz (seção Voz)", () => {
 
     // O foco não se perde quando o botão em que ele estava some: vai ao Cancelar (o que não
     // apaga nada), volta ao "Remover…" ao cancelar e vai ao "Baixar" depois de remover.
+    await fireEvent.click(screen.getByRole("button", { name: "Gerenciar vozes" }));
     await fireEvent.click(
       screen.getByRole("button", { name: "Remover a voz natural…" }),
     );
@@ -238,19 +272,17 @@ describe("PainelVoz (seção Voz)", () => {
       nome: "Dora",
       idioma: "pt-BR",
       genero: "feminina",
+      nota: null,
     });
     const { onMudar } = renderizar();
-    const grupo = await screen.findByRole("group", {
+    const portugues = (await screen.findByRole("combobox", {
       name: "Livros em português",
-    });
-    expect(grupo.textContent).toContain("Voz: Dora");
-    // Sem rádio para a voz única; os do inglês continuam.
-    expect(screen.queryByRole("radio", { name: /Dora/ })).toBeNull();
-    expect(screen.getByRole("radio", { name: /Heart/ })).toBeTruthy();
-    const usar = screen.getByRole("checkbox", {
-      name: "Usar a voz natural em livros em português",
-    });
-    await fireEvent.click(usar);
+    })) as HTMLSelectElement;
+    expect(portugues.value).toBe("pf_dora");
+    expect([...portugues.options].map((o) => o.value)).toEqual(["sistema", "pf_dora"]);
+    // O do inglês continua com as suas vozes.
+    expect(screen.getByRole("combobox", { name: "Livros em inglês" })).toBeTruthy();
+    await fireEvent.change(portugues, { target: { value: "sistema" } });
     expect(onMudar).toHaveBeenCalledWith({ vozNaturalEmPortugues: false });
     await fireEvent.click(
       screen.getByRole("button", { name: "Ouvir amostra (Dora)" }),
@@ -258,31 +290,29 @@ describe("PainelVoz (seção Voz)", () => {
     expect(invoke).toHaveBeenCalledWith("ouvir_amostra_voz", { id: "pf_dora" });
   });
 
-  it("português com duas vozes: rádios próprios, que mudam a voz do português", async () => {
+  it("português com duas vozes: o menu do português muda só a voz do português", async () => {
     estado = catalogo(true);
     estado.modelos[0].vozes.push(
-      { id: "pf_dora", nome: "Dora", idioma: "pt-BR", genero: "feminina" },
-      { id: "pm_alex", nome: "Alex", idioma: "pt-BR", genero: "masculina" },
+      { id: "pf_dora", nome: "Dora", idioma: "pt-BR", genero: "feminina", nota: null },
+      { id: "pm_alex", nome: "Alex", idioma: "pt-BR", genero: "masculina", nota: null },
     );
     const { onMudar } = renderizar({ vozNaturalPortugues: "pm_alex" });
-    const grupo = await screen.findByRole("radiogroup", {
-      name: "Voz em português",
-    });
-    const alex = screen.getByRole("radio", {
-      name: /Alex/,
-    }) as HTMLInputElement;
-    expect(grupo.contains(alex)).toBe(true);
-    expect(alex.checked).toBe(true);
-    await fireEvent.click(screen.getByRole("radio", { name: /Dora/ }));
-    expect(onMudar).toHaveBeenCalledWith({ vozNaturalPortugues: "pf_dora" });
+    const portugues = (await screen.findByRole("combobox", {
+      name: "Livros em português",
+    })) as HTMLSelectElement;
+    expect(portugues.value).toBe("pm_alex");
     expect(
       screen.getByRole("button", { name: "Ouvir amostra (Alex)" }),
     ).toBeTruthy();
+    await fireEvent.change(portugues, { target: { value: "pf_dora" } });
+    expect(onMudar).toHaveBeenCalledWith({
+      vozNaturalEmPortugues: true,
+      vozNaturalPortugues: "pf_dora",
+    });
     // A do inglês continua com a sua escolha.
     expect(
-      (screen.getByRole("radio", { name: /Heart/ }) as HTMLInputElement)
-        .checked,
-    ).toBe(true);
+      (screen.getByRole("combobox", { name: "Livros em inglês" }) as HTMLSelectElement).value,
+    ).toBe("af_heart");
   });
 
   it("vozes leves (Piper): cada uma com o seu download; a baixada lê o inglês e sai com Remover", async () => {
@@ -310,11 +340,14 @@ describe("PainelVoz (seção Voz)", () => {
     );
     renderizar();
     // O inglês já tem voz (o Norman), mesmo sem o Kokoro.
-    const ingles = await screen.findByRole("group", {
+    const ingles = (await screen.findByRole("combobox", {
       name: "Livros em inglês",
-    });
-    expect(ingles.textContent).toContain("Voz: Norman");
-    expect(ingles.textContent).toContain("leve");
+    })) as HTMLSelectElement;
+    expect(ingles.value).toBe("en_US-norman-medium");
+    expect(ingles.selectedOptions[0].textContent?.trim()).toBe(
+      "Norman — Piper, leve · inglês americano, masculina",
+    );
+    await fireEvent.click(screen.getByRole("button", { name: "Gerenciar vozes" }));
     const leves = screen.getByRole("group", { name: "Vozes leves" });
     await fireEvent.click(
       within(leves).getByRole("button", { name: "Baixar (74 MB)" }),
@@ -334,6 +367,40 @@ describe("PainelVoz (seção Voz)", () => {
     });
   });
 
+  it("depois de baixar a primeira voz, Gerenciar vozes continua aberto e o foco não se perde", async () => {
+    estado = catalogo(false);
+    estado.modelos.push({
+      id: "piper-en_US-john-medium",
+      nome: "John",
+      tipo: "piper",
+      licenca: "MIT",
+      tamanho: 74_000_000,
+      instalado: false,
+      vozes: [{ id: "en_US-john-medium", nome: "John", idioma: "en-US", genero: "masculina" }],
+    } as (typeof estado.modelos)[number]);
+    renderizar();
+    // Sem nenhuma voz, os downloads já aparecem (é o único caminho).
+    const gerenciar = await screen.findByRole("button", { name: "Gerenciar vozes" });
+    expect(gerenciar.getAttribute("aria-expanded")).toBe("true");
+    const leves = screen.getByRole("group", { name: "Vozes leves" });
+    await fireEvent.click(within(leves).getByRole("button", { name: "Baixar (74 MB)" }));
+    estado = catalogo(false);
+    estado.modelos.push({
+      id: "piper-en_US-john-medium",
+      nome: "John",
+      tipo: "piper",
+      licenca: "MIT",
+      tamanho: 74_000_000,
+      instalado: true,
+      vozes: [{ id: "en_US-john-medium", nome: "John", idioma: "en-US", genero: "masculina" }],
+    } as (typeof estado.modelos)[number]);
+    avisoDoCore({ tipo: "concluido", modelo: "piper-en_US-john-medium" });
+    await screen.findByRole("combobox", { name: "Livros em inglês" });
+    expect(gerenciar.getAttribute("aria-expanded")).toBe("true");
+    const remover = await screen.findByRole("button", { name: "Remover John…" });
+    await waitFor(() => expect(document.activeElement).toBe(remover));
+  });
+
   it("sem o espeak-ng, diz o que instalar em vez de oferecer o download", async () => {
     estado = catalogo(false, false);
     renderizar();
@@ -344,7 +411,8 @@ describe("PainelVoz (seção Voz)", () => {
   it("não tem violações de acessibilidade (axe)", async () => {
     estado = catalogo(true);
     const { container } = renderizar();
-    await screen.findByRole("radio", { name: /Heart/ });
+    await fireEvent.click(await screen.findByRole("button", { name: "Gerenciar vozes" }));
+    await screen.findByRole("combobox", { name: "Livros em inglês" });
     const { violations } = await axe.run(container);
     expect(violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
   });

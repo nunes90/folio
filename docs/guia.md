@@ -87,16 +87,20 @@ o livro, "Ler em voz alta". A velocidade fica na Aparência
 
 Há duas vozes:
 
-- **A voz natural**, para livros em inglês e em português: uma voz neural que roda no seu computador. Em **Aparência → Voz**, "Baixar
-  a voz natural" baixa 152 MB uma vez (dá para cancelar; o resto do app continua funcionando). Depois, escolha a voz
-  de cada idioma (no inglês, Heart, Bella e Michael, americanos, e Isabella e George, britânicos; no português, Dora
-  e Alex), ouça a amostra e, se quiser, desligue "Usar a voz natural em livros em inglês" ou "… em português". "Remover a voz natural…" apaga o download. A primeira frase pode
-  levar um segundo para começar ("Preparando a voz…"). Na paleta: "Baixar a voz natural", "Voz: Heart", "Ouvir amostra
-  da voz".
+- **A voz natural**, para livros em inglês e em português: uma voz neural que roda no seu computador. Em **Aparência → Voz**,
+  em "Gerenciar vozes", "Baixar a voz natural" baixa 152 MB uma vez (dá para cancelar; o resto do app continua
+  funcionando). Depois, no menu de cada idioma ("Livros em inglês", "Livros em português"), escolha a voz (no inglês,
+  Heart, Bella e Michael, americanos, e Isabella e George, britânicos; no português, Dora e Alex) e ouça a amostra.
+  Cada opção mostra o modelo e a nota que o autor do Kokoro dá à voz (Heart A, Bella A−, Michael C+, Isabella e
+  George C): ela estima a qualidade e a quantidade do áudio com que a voz foi treinada. As vozes em português não têm
+  nota oficial. A
+  opção "Voz do sistema" do mesmo menu volta à voz do sistema naquele idioma. "Remover a voz natural…", também em
+  "Gerenciar vozes", apaga o download. A primeira frase pode levar um segundo para começar ("Preparando a voz…"). Na
+  paleta: "Baixar a voz natural", "Voz: Heart", "Ouvir amostra da voz".
 - **As vozes leves** (Piper), só em inglês: Kristin, LJSpeech (femininas), Norman e John (masculinos), americanos.
   Cada uma é um download à parte (~74 MB), soa um pouco menos natural e gera a voz cerca de dez vezes mais rápido:
-  boas para computadores mais simples. Ficam em **Aparência → Voz**, em "Vozes leves"; baixada, a voz entra na escolha
-  dos livros em inglês (marcada como "leve"). Dá para ter só elas, sem a voz natural.
+  boas para computadores mais simples. Ficam em **Aparência → Voz → Gerenciar vozes**, em "Vozes leves"; baixada, a voz
+  entra no menu dos livros em inglês (marcada como "leve"). Dá para ter só elas, sem a voz natural.
 - **A voz do sistema**, para os outros idiomas (e para o inglês, sem a voz natural). Requer o `speech-dispatcher`; a
   padrão (espeak-ng) soa robótica, e o speech-dispatcher pode usar outras vozes.
 

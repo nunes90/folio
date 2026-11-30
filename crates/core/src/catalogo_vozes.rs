@@ -42,6 +42,11 @@ pub struct VozDoCatalogo {
     /// Idioma BCP 47 ("en-US").
     pub idioma: &'static str,
     pub genero: Genero,
+    /// A nota que o autor do modelo dá à voz, quando dá: a do Kokoro (VOICES.md do
+    /// `hexgrad/Kokoro-82M`) estima a qualidade e a quantidade do áudio de treino (A é a melhor).
+    /// `None` onde não há nota oficial (as vozes em português, as do Piper): não se inventa uma.
+    /// O "−" é o sinal de menos (o leitor de tela diz "menos", não "hífen").
+    pub nota: Option<&'static str>,
 }
 
 /// A família do modelo: diz como carregá-lo e como a aba Voz o mostra.
@@ -218,18 +223,21 @@ pub const KOKORO: Modelo = Modelo {
             nome: "Heart",
             idioma: "en-US",
             genero: Genero::Feminina,
+            nota: Some("A"),
         },
         VozDoCatalogo {
             id: "af_bella",
             nome: "Bella",
             idioma: "en-US",
             genero: Genero::Feminina,
+            nota: Some("A−"),
         },
         VozDoCatalogo {
             id: "am_michael",
             nome: "Michael",
             idioma: "en-US",
             genero: Genero::Masculina,
+            nota: Some("C+"),
         },
         // Não a Emma (bf_emma): no mesmo texto, chia bem mais que as outras (ruído de fundo nos
         // agudos, ouvido em out/2026); um passa-baixa não a limpa. A Isabella soa limpa.
@@ -238,12 +246,14 @@ pub const KOKORO: Modelo = Modelo {
             nome: "Isabella",
             idioma: "en-GB",
             genero: Genero::Feminina,
+            nota: Some("C"),
         },
         VozDoCatalogo {
             id: "bm_george",
             nome: "George",
             idioma: "en-GB",
             genero: Genero::Masculina,
+            nota: Some("C"),
         },
         // Das três vozes do Brasil, a Dora e o Alex soaram bons num trecho de livro (nov/2026,
         // depois de juntar as frases picadas); o Santa, não. A primeira é a padrão do idioma.
@@ -252,12 +262,14 @@ pub const KOKORO: Modelo = Modelo {
             nome: "Dora",
             idioma: "pt-BR",
             genero: Genero::Feminina,
+            nota: None,
         },
         VozDoCatalogo {
             id: "pm_alex",
             nome: "Alex",
             idioma: "pt-BR",
             genero: Genero::Masculina,
+            nota: None,
         },
     ],
 };
@@ -312,6 +324,8 @@ macro_rules! voz_piper {
                 nome: $nome,
                 idioma: "en-US",
                 genero: $genero,
+                // O Piper não dá nota às vozes (só o nível do modelo: estas são "medium").
+                nota: None,
             }],
         }
     };
@@ -428,6 +442,23 @@ pub fn voz(id: &str) -> Option<(&'static Modelo, &'static VozDoCatalogo)> {
 
 #[cfg(test)]
 mod tests {
+    /// As notas são as do autor do Kokoro (VOICES.md, conferido em nov/2026). Sem nota oficial
+    /// (o português, as vozes do Piper), nenhuma: números honestos.
+    #[test]
+    fn notas_do_autor_do_kokoro() {
+        let nota = |id| KOKORO.voz(id).and_then(|v| v.nota);
+        assert_eq!(nota("af_heart"), Some("A"));
+        assert_eq!(nota("af_bella"), Some("A−"));
+        assert_eq!(nota("am_michael"), Some("C+"));
+        assert_eq!(nota("bf_isabella"), Some("C"));
+        assert_eq!(nota("bm_george"), Some("C"));
+        assert_eq!(nota("pf_dora"), None);
+        assert_eq!(nota("pm_alex"), None);
+        for m in [PIPER_KRISTIN, PIPER_LJSPEECH] {
+            assert!(m.vozes.iter().all(|v| v.nota.is_none()), "{}", m.id);
+        }
+    }
+
     use super::*;
     use crate::kokoro::indice_da_voz;
 
