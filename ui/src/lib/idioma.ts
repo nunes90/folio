@@ -32,3 +32,15 @@ export function idiomaDoTexto(texto: string): string | null {
   if (primeiro.n < segundo.n * 2) return null;
   return primeiro.idioma;
 }
+
+/**
+ * As páginas a olhar para achar o idioma de um PDF aberto na página `n`: até 6 a partir dela e,
+ * para completar 12, as de antes dela. Perto do fim costumam vir só listas de nomes, índice e bibliografia,
+ * sem as palavras comuns que `idiomaDoTexto` conta.
+ */
+export function paginasParaIdioma(n: number, total: number): number[] {
+  const paginas: number[] = [];
+  for (let p = n; p <= Math.min(total, n + 5); p++) paginas.push(p);
+  for (let p = n - 1; p >= 1 && paginas.length < 12; p--) paginas.push(p);
+  return paginas;
+}

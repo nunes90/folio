@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { alturaParaCentralizar } from "./acompanharVoz";
+import { alturaParaCentralizar, vozMudaDePagina } from "./acompanharVoz";
 
 const pagina = { top: 100, height: 1000 };
 const tela = { top: 0, bottom: 600 };
@@ -33,5 +33,26 @@ describe("alturaParaCentralizar", () => {
 
   it("sem retângulos, não rola", () => {
     expect(alturaParaCentralizar([], pagina, tela)).toBeNull();
+  });
+});
+
+describe("vozMudaDePagina", () => {
+  const base = { lida: 20, atual: 21, continuo: true, desenhada: true };
+
+  it("na rolagem, com a página lida já desenhada, não salta ao topo dela", () => {
+    // Centralizar a frase no fim da página 20 faz o pdf.js chamar a 21 de atual.
+    expect(vozMudaDePagina(base)).toBe(false);
+  });
+
+  it("na rolagem, uma página ainda não desenhada é buscada", () => {
+    expect(vozMudaDePagina({ ...base, desenhada: false })).toBe(true);
+  });
+
+  it("página a página, vira sempre que a página lida não é a da tela", () => {
+    expect(vozMudaDePagina({ ...base, continuo: false })).toBe(true);
+  });
+
+  it("já na página lida, nada muda", () => {
+    expect(vozMudaDePagina({ ...base, atual: 20, continuo: false })).toBe(false);
   });
 });
