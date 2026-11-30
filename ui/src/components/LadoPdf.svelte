@@ -27,7 +27,7 @@
   import { trechoSeguinte, unir } from "../lib/frases";
   import type { MudancaDeTrecho } from "../lib/controleDestaques.svelte";
   import { preferencias } from "../lib/preferencias.svelte";
-  import { animarVirada, cancelarVirada, quadrosDaVirada } from "../lib/virada";
+  import { animarVirada, cancelarVirada, estiloDaVirada } from "../lib/virada";
 
   let {
     documento,
@@ -102,7 +102,7 @@
     }
     const sentido = n > pagina ? "direita" : "esquerda";
     cancelarVirada();
-    const animar = duracao("curta") > 0 && quadrosDaVirada(preferencias.virada, sentido) !== null;
+    const animar = duracao("curta") > 0 && estiloDaVirada(preferencias.virada, sentido, 0) !== null;
     if (animar) conteiner.style.opacity = "0";
     try {
       v.currentPageNumber = n;

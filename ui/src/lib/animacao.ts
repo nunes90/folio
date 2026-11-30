@@ -69,7 +69,11 @@ export function aplicarAnimacao(reduzido: boolean, raiz = document.documentEleme
  * pronto, some e só então entra (a piscada). Escrever o estilo a cada quadro custa uma pintura
  * por quadro, mas o primeiro quadro é sempre o certo. Só transform e opacity, como sempre.
  */
-export function animarQuadros(ms: number, aplicar: (t: number) => void): Promise<void> {
+export function animarQuadros(
+  ms: number,
+  aplicar: (t: number) => void,
+  sinal?: AbortSignal,
+): Promise<void> {
   if (ms <= 0) {
     aplicar(1);
     return Promise.resolve();
@@ -78,6 +82,8 @@ export function animarQuadros(ms: number, aplicar: (t: number) => void): Promise
   const inicio = performance.now();
   return new Promise((pronto) => {
     const quadro = (agora: number) => {
+      // Cancelada (`sinal`): nenhum quadro a mais; quem cancela deixa o elemento como quiser.
+      if (sinal?.aborted) return pronto();
       const t = Math.min(1, Math.max(0, (agora - inicio) / ms));
       aplicar(t);
       if (t < 1) requestAnimationFrame(quadro);
