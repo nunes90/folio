@@ -1261,3 +1261,10 @@ retirado em `chore/sem-orca`): são histórico, não instrução.
   `FOLIO_MEDIR_SEM_CAMADAS=1`, para comparar com e sem o `will-change` das capas. Com 5000 livros, as camadas só
   custam com a grade inteira desenhada: +37 MB (~7 KB por capa) e +0,45 s no End; com a grade inicial e depois de
   rolar, nenhuma diferença. Ficam (números em `docs/testes/desempenho.md`).
+- **lopdf 0.47** (branch `chore/lopdf-0.47`, no lugar do PR #166 do Dependabot): o 0.47 repara a tabela de objetos
+  procurando-os pelo arquivo, e a metade de um PDF (`quebrados/pdf-cortado.pdf`) passou a ser lida, mas o pdf.js
+  não a abre ("Invalid PDF structure"): o livro entraria e falharia ao abrir. O pdf.js também reconstrói a tabela,
+  mas precisa de um `trailer` (ou de uma tabela em stream): `pdf::ler` recusa o que o lopdf só leu reconstruindo e
+  que não tem nenhum (`ErroPdf::SemTrailer`), e também o PDF sem página nenhuma (`SemPaginas`; com senha de usuário,
+  o lopdf não conta as páginas, e ele entra). O `minimo.pdf` (sem tabela, com trailer) e o `pdf-xref-errada.pdf`
+  continuam entrando.
