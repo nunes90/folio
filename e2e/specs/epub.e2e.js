@@ -102,7 +102,7 @@ describe("EPUB", () => {
     await (await $(".barra-destaque")).waitForDisplayed();
     await browser.keys(Key.Escape);
     await browser.pause(300);
-    const mudancas = await browser.executeAsync((feito) => {
+    const mudancas = await browser.execute(() => new Promise((feito) => {
       const v = document.querySelector("foliate-view");
       const doc = v.renderer.getContents()[0].doc;
       let n = 0;
@@ -120,7 +120,7 @@ describe("EPUB", () => {
         sel.removeAllRanges();
         feito(n);
       }, 500);
-    });
+    }));
     expect(mudancas).toBe(0);
   });
 
@@ -267,12 +267,12 @@ describe("EPUB", () => {
 
   it("a estante Destaques mostra os destaques do livro e abre o livro no escolhido (M42b)", async () => {
     // O livro foi fechado a 12% (acima); o destaque mais antigo está perto do começo.
-    const posicoes = await browser.executeAsync((feito) => {
+    const posicoes = await browser.execute(() => new Promise((feito) => {
       window.__TAURI_INTERNALS__.invoke("listar_todos_os_destaques").then(
         (lista) => feito(lista.map((d) => d.posicao)),
         () => feito([]),
       );
-    });
+    }));
     expect(posicoes.length).toBeGreaterThan(0);
     await paleta("Estante: Destaques");
     const primeiro = 'section[aria-labelledby^="destaques-de-"] li button';

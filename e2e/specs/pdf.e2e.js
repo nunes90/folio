@@ -180,7 +180,7 @@ describe("PDF", () => {
     await botao("Voltar à biblioteca", "//header").click();
     await $("nav[aria-label='Estantes']").waitForDisplayed();
     await browser.pause(800);
-    const ms = await browser.executeAsync((feito) => {
+    const ms = await browser.execute(() => new Promise((feito) => {
       const t0 = performance.now();
       const botoes = [...document.querySelectorAll('ul[aria-label="Livros"] button.livro')];
       botoes.find((b) => b.textContent.includes("Documento de Teste")).click();
@@ -189,7 +189,7 @@ describe("PDF", () => {
         else setTimeout(conferir, 10);
       };
       conferir();
-    });
+    }));
     console.log(`[medida] reabrir o PDF de teste: ${ms} ms`);
     expect(ms).toBeLessThan(5000);
   });

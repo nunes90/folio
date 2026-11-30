@@ -6,13 +6,11 @@ import path from "node:path";
 import { ate, botao, esperarLivro, paleta, texto } from "./ajuda.js";
 
 const invocar = (comando, argumentos = {}) =>
-  browser.executeAsync(
-    (c, a, feito) =>
-      window.__TAURI_INTERNALS__.invoke(c, a).then(
+  browser.execute((c, a) => new Promise((feito) => window.__TAURI_INTERNALS__.invoke(c, a).then(
         (valor) => feito({ valor }),
         // O erro de um comando chega como { tipo, mensagem } (M40a).
         (erro) => feito({ erro }),
-      ),
+      )),
     comando,
     argumentos,
   );

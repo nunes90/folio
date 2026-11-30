@@ -68,9 +68,9 @@ describe("marcadores", () => {
   });
 
   it("PDF: Ctrl+B marca a página 2, e o marcador fica depois de fechar e abrir o livro", async () => {
-    await browser.executeAsync((caminhos, feito) => {
+    await browser.execute((caminhos) => new Promise((feito) => {
       window.__TAURI_INTERNALS__.invoke("importar_livros", { caminhos }).then(feito, feito);
-    }, [path.join(raiz, "tests/fixtures/texto.pdf")]);
+    }), [path.join(raiz, "tests/fixtures/texto.pdf")]);
     await botao("Voltar à biblioteca", "//header").click();
     await browser.pause(1000);
     await paleta("abrir documento");

@@ -48,7 +48,7 @@ describe("memória do PDF", () => {
     if (process.env.FOLIO_MEDIR_SEM) medida("desligado nesta rodada", process.env.FOLIO_MEDIR_SEM);
     await botao("Voltar à biblioteca", "//header").click();
     await $("nav[aria-label='Estantes']").waitForDisplayed();
-    const pdf = await browser.executeAsync((caminho, pagina, feito) => {
+    const pdf = await browser.execute((caminho, pagina) => new Promise((feito) => {
       const invocar = window.__TAURI_INTERNALS__.invoke;
       invocar("importar_livros", { caminhos: [caminho] })
         .then(async (r) => {
@@ -58,7 +58,7 @@ describe("memória do PDF", () => {
           feito({ id: livro.id, titulo: livro.titulo });
         })
         .catch((e) => feito({ erro: String(e) }));
-    }, path.resolve(process.env.FOLIO_MEDIR_MEMORIA), Number(process.env.FOLIO_MEDIR_PAGINA ?? 1));
+    }), path.resolve(process.env.FOLIO_MEDIR_MEMORIA), Number(process.env.FOLIO_MEDIR_PAGINA ?? 1));
     if (pdf.erro) throw new Error(pdf.erro);
     // A página não sabe do livro novo: recarregar (reabre o EPUB da linha de comando) e voltar.
     await browser.execute(() => location.reload());
@@ -99,7 +99,7 @@ describe("memória do PDF", () => {
     medida("depois de virar 30 páginas", `${virado} MB (+${virado - biblioteca})  ${JSON.stringify(await naPagina())}`);
 
     // Soltando uma coisa de cada vez.
-    await browser.executeAsync((feito) => window.__folioPdf.documento.cleanup().then(() => feito(), () => feito()));
+    await browser.execute(() => new Promise((feito) => window.__folioPdf.documento.cleanup().then(() => feito(), () => feito())));
     let agora = await assentada();
     medida("solto: o que o documento guarda (fontes, imagens)", `${agora} MB (${agora - virado})`);
     let antes = agora;

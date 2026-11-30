@@ -1268,3 +1268,8 @@ retirado em `chore/sem-orca`): são histórico, não instrução.
   que não tem nenhum (`ErroPdf::SemTrailer`), e também o PDF sem página nenhuma (`SemPaginas`; com senha de usuário,
   o lopdf não conta as páginas, e ele entra). O `minimo.pdf` (sem tabela, com trailer) e o `pdf-xref-errada.pdf`
   continuam entrando.
+- **WebdriverIO 10** (branch `chore/wdio-10`, no lugar dos PRs #160 a #163 do Dependabot, um pacote cada, que
+  misturavam a 9 e a 10): os quatro pacotes juntos. Na 10, o arquivo de cada sessão vai em `"wdio:specs"` (com
+  `specs`, "No specs found to run") e o `executeAsync` saiu: os 12 usos viraram `execute` com uma `Promise`, com o
+  mesmo `feito`. A suíte passa (54 testes), e o resumo deixou de dizer "0 total".
+||||||| 24be506

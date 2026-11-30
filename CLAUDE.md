@@ -158,6 +158,8 @@ reais: `XDG_DATA_HOME`, `XDG_CACHE_HOME`, `XDG_STATE_HOME`.
 - `getText` não enxerga títulos com `text-overflow` (usar `texto()` de `specs/ajuda.js`); o seletor `aria/` acha
   também os itens da paleta fechada; `clearValue` nem sempre dispara `input`.
 - O WebDriver do sistema não dirige o WebKitGTK de outra versão (o do AppImage é testado na CI, no Ubuntu 22.04).
+- **WebdriverIO 10**: o arquivo de cada sessão vai em `"wdio:specs"` (sem o prefixo, "No specs found"), e não há
+  mais `executeAsync`: `browser.execute(() => new Promise((feito) => …))`.
 
 ## Estado atual
 - **v1.4.0** (nov/2026): M39–M43, o fim do plano "Depois da análise" do `ROADMAP.md`

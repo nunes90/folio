@@ -14,7 +14,7 @@ describe("Medições da importação", () => {
     const pasta = path.resolve(process.env.FOLIO_MEDIR_IMPORTAR);
     const caminhos = fs.readdirSync(pasta).map((n) => path.join(pasta, n));
     await browser.setTimeout({ script: 200000 });
-    const r = await browser.executeAsync((caminhos, feito) => {
+    const r = await browser.execute((caminhos) => new Promise((feito) => {
       const invocar = window.__TAURI_INTERNALS__.invoke;
       const t0 = performance.now();
       let total = null;
@@ -39,7 +39,7 @@ describe("Medições da importação", () => {
         });
       };
       void medir();
-    }, caminhos);
+    }), caminhos);
     const ms = (v) => `${Math.round(v)} ms`;
     console.log(`[medida] arquivos: ${caminhos.length} (importados: ${r.importados}; falhas: ${JSON.stringify(r.falhas)})`);
     console.log(`[medida] importação inteira: ${ms(r.ms)}`);
