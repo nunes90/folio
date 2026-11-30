@@ -1211,6 +1211,22 @@ retirado em `chore/sem-orca`): são histórico, não instrução.
   12) e gerou `v1.4.0.sql`, com um marcador no EPUB (CFI) e outro no PDF (`pagina:N`). Desta versão em diante, as
   preferências do banco de exemplo são o JSON completo, como o serde o grava: o `migracoes.rs` confere campo a
   campo, porque um valor que o serde não lê faz o JSON inteiro voltar ao padrão. Os bancos antigos saíram iguais.
+- **Contorno da NVIDIA com memória compartilhada** (branch `perf/nvidia-shm`): o Lucas achava as animações lentas
+  (hover nas capas, abrir o livro, voltar à biblioteca). Medido com uma versão descartável que conta os quadros
+  (`requestAnimationFrame`) no monitor dele (4K, escala 1,6, RTX 5060 Ti, driver 615, Hyprland), release, máquina
+  quieta:
+
+  | Configuração | Hover | Abrir | Voltar | |
+  |---|---|---|---|---|
+  | `WEBKIT_DISABLE_DMABUF_RENDERER=1` (até aqui) | 13–32 fps | 17–24 | ~11 | trava de ~72 ms em todo hover |
+  | `WEBKIT_DMABUF_RENDERER_FORCE_SHM=1` | 41–59 | 46–54 | 43–50 | nitidamente mais fluido |
+  | `…_DISABLE_GBM=1` ou o renderizador inteiro | — | — | — | a janela cai (erro 71 do Wayland) |
+  | pelo XWayland (`GDK_BACKEND=x11`) | — | — | — | GBM falha, tela cinza; com SHM, 60 fps, mas escala 1 |
+
+  O contorno passa a ser `FORCE_SHM` (`crates/app/src/webkit.rs`, com teste); qualquer variável do renderizador já
+  definida pela pessoa vale mais (`WEBKIT_DISABLE_DMABUF_RENDERER=1` volta ao contorno antigo). O WebKitGTK 2.50 do
+  AppImage também conhece a variável. Com o renderizador ligado, a abertura e a volta piscam (não acontecia antes):
+  fica para o PR seguinte, na transição (`lib/transicao.ts`).
 - **Animações sem piscar** (branch `fix/animacoes-sem-piscar`): com o renderizador DMABUF ligado (`FORCE_SHM`, o
   PR anterior), abrir um livro, voltar à biblioteca e o aviso de continuação piscavam, e nenhuma variável do
   WebKitGTK resolvia (pintura numa thread, sem atlas, pela CPU, relógio de vblank, XWayland). Uma gravação a 60 fps
@@ -1224,3 +1240,4 @@ retirado em `chore/sem-orca`): são histórico, não instrução.
   repintada a cada quadro); o hover fica igual. A transição também deixou de voar com a capa vazia (a imagem é
   decodificada antes; ao voltar, usa a cópia guardada na abertura). A virada de página (padrão: nenhuma) ficou de
   fora: conferir numa gravação antes de mexer.
+||||||| 6a5c6a7

@@ -98,7 +98,9 @@ reais: `XDG_DATA_HOME`, `XDG_CACHE_HOME`, `XDG_STATE_HOME`.
   apaga o realce anterior). `ctx.filter` não tem efeito.
 - **Setas rolam o que transborda**, inclusive contêineres com `overflow: hidden`: a moldura e a área do livro
   usam `overflow: clip`. O Chromium não reproduz: testar no app.
-- **NVIDIA**: o renderizador DMABUF derruba a janela; o app define `WEBKIT_DISABLE_DMABUF_RENDERER=1` sozinho.
+- **NVIDIA**: os buffers de GPU do renderizador DMABUF derrubam a janela (erro 71 no Wayland, tela cinza no XWayland).
+  O app define `WEBKIT_DMABUF_RENDERER_FORCE_SHM=1` sozinho (`crates/app/src/webkit.rs`). Não voltar a
+  `WEBKIT_DISABLE_DMABUF_RENDERER=1`: sem o renderizador, as animações ficam 2 a 5 vezes mais lentas no 4K.
 - `input[type=range]` mede 129 px no cálculo do flex (usar `width`, não `flex-basis`). O `for await` de streams
   falha no 2.50 (`permitirForAwaitEmStreams`).
 - **Não interceptar o fechamento da janela** (`onCloseRequested`): a janela pode ficar impossível de fechar. O
