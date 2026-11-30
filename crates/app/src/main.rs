@@ -8,6 +8,7 @@ mod instancia;
 mod logging;
 mod processo;
 mod voz_natural;
+mod webkit;
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -41,15 +42,15 @@ fn pastas_do_app() -> Option<(PathBuf, PathBuf)> {
 
 fn main() -> anyhow::Result<()> {
     // Antes do logging: init() cria uma thread, e set_var só é seguro sem outras threads.
-    let dmabuf_desligado = contornar_dmabuf_nvidia();
+    let contorno_nvidia = contornar_nvidia();
 
     // O guard precisa viver até o fim do main: ao ser dropado, esvazia o buffer do arquivo de log.
     let _guard = logging::init()?;
     // Antes do Tauri (ver pastas_do_app): depois do logging, para a migração aparecer no log.
     let pastas = pastas_do_app();
     tracing::info!(versao = folio_core::VERSION, "iniciando o Folio");
-    if dmabuf_desligado {
-        tracing::info!("NVIDIA detectada: WEBKIT_DISABLE_DMABUF_RENDERER=1");
+    if let Some((var, valor)) = contorno_nvidia {
+        tracing::info!("NVIDIA detectada: {var}={valor}");
     }
 
     let mut construtor = tauri::Builder::default();
@@ -222,21 +223,18 @@ fn main() -> anyhow::Result<()> {
         .context("falha ao executar o app Tauri")
 }
 
-/// WebKitGTK + driver NVIDIA no Wayland derruba a janela com
-/// "Error 71 (Protocol error)" no renderizador DMABUF. Desliga-o, a menos que
-/// o usuário já tenha definido a variável. Retorna se o contorno foi aplicado.
+/// Aplica o contorno do WebKitGTK para o driver NVIDIA (ver `webkit::CONTORNO_NVIDIA`), a menos
+/// que a pessoa já tenha escolhido o renderizador. Devolve a variável definida, para o log.
 #[cfg(target_os = "linux")]
-fn contornar_dmabuf_nvidia() -> bool {
-    const VAR: &str = "WEBKIT_DISABLE_DMABUF_RENDERER";
-    if std::env::var_os(VAR).is_some() || !std::path::Path::new("/proc/driver/nvidia").exists() {
-        return false;
-    }
+fn contornar_nvidia() -> Option<(&'static str, &'static str)> {
+    let tem_nvidia = std::path::Path::new("/proc/driver/nvidia").exists();
+    let (var, valor) = webkit::contorno(tem_nvidia, |v| std::env::var_os(v).is_some())?;
     // SAFETY: chamado no início do main, antes de qualquer outra thread existir.
-    unsafe { std::env::set_var(VAR, "1") };
-    true
+    unsafe { std::env::set_var(var, valor) };
+    Some((var, valor))
 }
 
 #[cfg(not(target_os = "linux"))]
-fn contornar_dmabuf_nvidia() -> bool {
-    false
+fn contornar_nvidia() -> Option<(&'static str, &'static str)> {
+    None
 }
