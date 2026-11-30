@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { abrirDialogo } from "../lib/dialogo";
   // Diálogo com um campo de nome (nova coleção, renomear). O erro (ex.: nome repetido, vindo
   // do core) aparece ligado ao campo, e o diálogo continua aberto para corrigir.
   let {
@@ -29,8 +30,7 @@
     if (aberto && !dialogo.open) {
       nome = valorInicial;
       fechandoPorCancelar = true;
-      if (dialogo.showModal) dialogo.showModal();
-      else dialogo.open = true; // jsdom (testes) não tem showModal
+      void abrirDialogo(dialogo);
       campo.focus();
       campo.select();
     } else if (!aberto && dialogo.open) {

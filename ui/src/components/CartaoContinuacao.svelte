@@ -2,7 +2,7 @@
   // "Onde você parou" (M22): um cartão discreto sobre o livro ao reabrir, com as frases que
   // antecedem o ponto em que se parou. Não é um diálogo: não prende o foco nem bloqueia a
   // leitura. Some com "Continuar lendo", com Esc ou ao virar a página (MolduraLeitor).
-  import { fade } from "svelte/transition";
+  import { esmaecer } from "../lib/transicoes";
   import { curva, duracao } from "../lib/animacao";
   import type { Continuacao } from "../lib/continuacao";
 
@@ -12,7 +12,7 @@
 <section
   class="cartao"
   aria-labelledby="titulo-continuacao"
-  transition:fade={{ duration: duracao("media"), easing: curva }}
+  transition:esmaecer={{ duration: duracao("media"), easing: curva }}
 >
   <h2 id="titulo-continuacao">Onde você parou</h2>
   <p>

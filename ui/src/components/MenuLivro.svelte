@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tick } from "svelte";
-  import { fade } from "svelte/transition";
+  import { esmaecer } from "../lib/transicoes";
   import { curva, duracao } from "../lib/animacao";
   import type { Livro } from "../lib/biblioteca";
   import Icone from "./Icone.svelte";
@@ -122,7 +122,7 @@
       aria-label="Ações para {livro.titulo}"
       tabindex="-1"
       onkeydown={aoTeclar}
-      transition:fade={{ duration: duracao("curta"), easing: curva }}
+      transition:esmaecer={{ duration: duracao("curta"), easing: curva }}
     >
       {#each itens as item (item.acao)}
         <li role="none">

@@ -114,6 +114,8 @@
     background: var(--destaque);
     transform-origin: left;
     transition: transform var(--duracao-media) var(--curva);
+    /* Camada própria de antemão (ver a capa na Biblioteca): a barra não some ao crescer. */
+    will-change: transform;
   }
 
   /* 24 px: o alvo mínimo (WCAG 2.5.8), menor que os botões das barras. */

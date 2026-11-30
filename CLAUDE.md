@@ -56,7 +56,10 @@ reais: `XDG_DATA_HOME`, `XDG_CACHE_HOME`, `XDG_STATE_HOME`.
   novo não inventa botão nem grupo.
 - **Animações**: durações e curva em `lib/animacao.ts` (mola, 100/140/200 ms), só `transform` e `opacity`, nada
   pesado durante o movimento, zeradas com movimento reduzido. O que se repete centenas de vezes (virada de
-  página) deve ser quase imperceptível.
+  página) deve ser quase imperceptível. **Entradas pela thread principal**: `esmaecer`/`deslizar` de
+  `lib/transicoes.ts`, `animarQuadros` e `abrirDialogo`; nunca `fade`/`fly` do Svelte, `css:` numa transição nem
+  `@keyframes` de entrada (o `semCompositor.test.ts` confere). Transição CSS num elemento que já está na tela
+  (hover, barra de progresso) leva `will-change` de antemão.
 - **Barra do leitor**: o que não se usa em toda sessão vai para o menu ⋯, a paleta e o atalho. O rodapé é para
   navegar; o que informa (estimativa, meta) fica na linha de status sob o livro (`LinhaDeStatus`).
 - **Números honestos**: sem dado medido, sem estimativa; folhear não conta como leitura.
@@ -88,6 +91,9 @@ reais: `XDG_DATA_HOME`, `XDG_CACHE_HOME`, `XDG_STATE_HOME`.
   texto do sistema é anulada no zoom e reaplicada via CSS (ADR 0004).
 - **Não usar a View Transitions API**: o 2.54 a anuncia, mas o processo da página aborta ao capturar a tela.
   Transições são feitas à mão (`lib/transicao.ts`).
+- **Animação entregue ao compositor pisca** (com o renderizador DMABUF): a camada nasce no estado final ou vazia
+  e só é pintada 2 ou 3 quadros depois. Um elemento que entra aparece pronto, some e então entra; um que já estava
+  na tela some ao começar a transição. Visto quadro a quadro numa gravação (`gpu-screen-recorder` a 60 fps).
 - **Não usar `filter` CSS no canvas do PDF** (recalculado a cada quadro) nem a CSS Custom Highlight API (não
   apaga o realce anterior). `ctx.filter` não tem efeito.
 - **Setas rolam o que transborda**, inclusive contêineres com `overflow: hidden`: a moldura e a área do livro

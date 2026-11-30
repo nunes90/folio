@@ -2,6 +2,7 @@
   // "Sobre o Folio" (M26e): a versão, a licença e o aviso de que não há garantia, que a GPL pede
   // em programas interativos. Pela paleta (Ctrl+K).
   import pacote from "../../package.json";
+  import { abrirDialogo } from "../lib/dialogo";
 
   let { aberto, onFechar }: { aberto: boolean; onFechar: () => void } = $props();
 
@@ -10,9 +11,7 @@
   // <dialog> modal: prende o foco dentro, fecha com Esc e devolve o foco a quem o abriu.
   $effect(() => {
     if (aberto && !dialogo.open) {
-      // showModal não existe no jsdom (testes); lá basta marcar como aberto.
-      if (dialogo.showModal) dialogo.showModal();
-      else dialogo.open = true;
+      void abrirDialogo(dialogo);
     } else if (!aberto && dialogo.open) {
       dialogo.close();
     }

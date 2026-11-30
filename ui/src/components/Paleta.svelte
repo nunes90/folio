@@ -4,6 +4,7 @@
   // (aria-activedescendant), Enter executa, Esc fecha. O comando só roda depois de o diálogo
   // fechar e devolver o foco, para que ele possa mover o foco (ex.: abrir outro diálogo).
   import { tick } from "svelte";
+  import { abrirDialogo } from "../lib/dialogo";
   import { filtrarComandos, type Comando } from "../lib/comandos";
 
   let {
@@ -54,8 +55,7 @@
       termo = "";
       ativo = 0;
       escolhido = null;
-      if (dialogo.showModal) dialogo.showModal();
-      else dialogo.open = true; // jsdom (testes) não tem showModal
+      void abrirDialogo(dialogo);
       campo.focus();
     } else if (!aberto && dialogo.open) {
       fechar();

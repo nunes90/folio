@@ -15,7 +15,7 @@
   import type { Preferencias } from "../lib/preferencias.svelte";
   import type { TemaEfetivo } from "../lib/temas";
   import { ATRIBUTO_CAPA, ATRIBUTO_TELA } from "../lib/transicao";
-  import { fade } from "svelte/transition";
+  import { esmaecer } from "../lib/transicoes";
   import { curva, duracao } from "../lib/animacao";
   import { tick, untrack } from "svelte";
   import { LOTE, lotesAte, maisUmLote } from "../lib/lotes";
@@ -397,7 +397,7 @@
 <main class:estreita {...{ [ATRIBUTO_TELA]: "" }}>
   {#if arrastando}
     <!-- Só para quem arrasta com o mouse; o teclado usa "Importar livros…". -->
-    <div class="soltar" aria-hidden="true" transition:fade={{ duration: duracao("curta"), easing: curva }}>
+    <div class="soltar" aria-hidden="true" transition:esmaecer={{ duration: duracao("curta"), easing: curva }}>
       <span class="icone-soltar"><Icone nome="mais" /></span>
       <p>Solte para importar</p>
       <p class="formatos">EPUB ou PDF; o arquivo original fica onde está.</p>
@@ -427,7 +427,7 @@
         class="veu"
         aria-hidden="true"
         onclick={fecharEstantes}
-        transition:fade={{ duration: duracao("media"), easing: curva }}
+        transition:esmaecer={{ duration: duracao("media"), easing: curva }}
       ></div>
     {/if}
     <div class="gaveta">
@@ -1139,7 +1139,15 @@
     cursor: pointer;
   }
 
-  /* A capa se eleva um pouco ao passar o mouse ou focar: indica o que será aberto. */
+  /* A capa se eleva um pouco ao passar o mouse ou focar: indica o que será aberto. A camada
+     própria já existe (e está pintada) antes do hover: criada só quando a animação começa, o
+     WebKitGTK com o renderizador DMABUF a mostrava vazia por 2 ou 3 quadros (a capa sumia). */
+  img,
+  .capa-substituta,
+  .progresso-capa {
+    will-change: transform;
+  }
+
   img,
   .capa-substituta {
     transition: transform var(--duracao-curta) var(--curva);

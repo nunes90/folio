@@ -1,6 +1,6 @@
 <script lang="ts">
   import { untrack, type Snippet } from "svelte";
-  import { fly } from "svelte/transition";
+  import { deslizar } from "../lib/transicoes";
   import { curva, duracao } from "../lib/animacao";
   import Icone from "./Icone.svelte";
 
@@ -47,7 +47,7 @@
   {#if aberto}
     <div
       class="conteudo"
-      transition:fly={{ x: lado === "inicio" ? -24 : 24, duration: duracao("media"), easing: curva }}
+      transition:deslizar={{ x: lado === "inicio" ? -24 : 24, duration: duracao("media"), easing: curva }}
       onoutroend={() => (saindo = false)}
     >
       <div class="cabecalho">

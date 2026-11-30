@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { abrirDialogo } from "../lib/dialogo";
   // PDF com senha de usuário (M26b): o pdf.js pede a senha (onPassword) antes de abrir. A senha
   // não é guardada: é pedida a cada vez que o PDF abre. Errada, o diálogo diz isso e pede de
   // novo; cancelar deixa o PDF fechado (o leitor diz que ele é protegido por senha).
@@ -25,8 +26,7 @@
     if (aberto && !dialogo.open) {
       senha = "";
       fechandoPorCancelar = true;
-      if (dialogo.showModal) dialogo.showModal();
-      else dialogo.open = true; // jsdom (testes) não tem showModal
+      void abrirDialogo(dialogo);
       campo.focus();
     } else if (!aberto && dialogo.open) {
       fechandoPorCancelar = false;

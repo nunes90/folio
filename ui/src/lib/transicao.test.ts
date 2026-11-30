@@ -35,76 +35,133 @@ function leitor() {
   document.body.append(tela);
 }
 
+const telaAtual = () => document.querySelector<HTMLElement>(`[${ATRIBUTO_TELA}]`)!;
+const capaAtual = () => document.querySelector<HTMLElement>(`[${ATRIBUTO_CAPA}]`);
+/** O fantasma: o clone da capa, fora das telas (sem o atributo da capa). */
+const fantasma = () => document.querySelector<HTMLElement>("body > img[aria-hidden]");
+
+/** `decode` das imagens, que só resolve quando o teste mandar. */
+let decodificar: (() => void)[];
 let animar: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["requestAnimationFrame", "performance", "setTimeout"] });
   animar = vi.spyOn(Element.prototype, "animate");
+  decodificar = [];
+  Object.defineProperty(HTMLImageElement.prototype, "decode", {
+    configurable: true,
+    value: () => new Promise<void>((r) => decodificar.push(r)),
+  });
 });
 afterEach(() => {
+  vi.useRealTimers();
   animar.mockRestore();
+  delete (HTMLImageElement.prototype as { decode?: unknown }).decode;
   preferencias.movimento = "sistema";
   document.body.innerHTML = "";
 });
 
-const quadros = (chamada: number) => animar.mock.calls[chamada]![0] as Keyframe[];
+/** Libera as imagens e deixa passar o tempo da transição inteira. */
+async function concluir(transicao: Promise<void>) {
+  decodificar.forEach((r) => r());
+  await vi.advanceTimersByTimeAsync(1000);
+  await transicao;
+}
 
 describe("transformParaArea", () => {
   it("escala a capa sem distorcer até a altura da área, centralizada", () => {
     // Capa 100×150 em (10,20); área 800×600 em (0,50): escala 4, largura 400, centro em 200.
-    expect(transformParaArea(new DOMRect(10, 20, 100, 150), new DOMRect(0, 50, 800, 600))).toBe(
-      "translate(190px, 30px) scale(4)",
-    );
+    expect(transformParaArea(new DOMRect(10, 20, 100, 150), new DOMRect(0, 50, 800, 600))).toEqual({
+      x: 190,
+      y: 30,
+      escala: 4,
+    });
   });
 });
 
 describe("transicionar", () => {
-  it("ao abrir, só transform e opacity: a capa cresce até a área e se dissolve", async () => {
+  it("ao abrir, a capa cresce até a área e a tela nova esmaece, sem o compositor", async () => {
     biblioteca();
-    await transicionar("livro-1", "abrir", leitor);
-    expect(quadros(0)).toEqual([
-      { transform: "translate(0px, 0px) scale(1)" },
-      { transform: "translate(190px, 30px) scale(4)" },
-    ]);
-    expect(quadros(1)).toEqual([{ opacity: 1 }, { opacity: 0 }]);
-    expect(quadros(2)).toEqual([{ opacity: 0 }, { opacity: 1 }]); // a tela nova aparece
-    for (const [q] of animar.mock.calls) {
-      for (const quadro of q as Keyframe[]) {
-        expect(Object.keys(quadro).every((k) => k === "transform" || k === "opacity")).toBe(true);
-      }
-    }
-    expect(document.querySelector("[aria-hidden]")).toBeNull(); // o fantasma foi removido
+    const transicao = transicionar("livro-1", "abrir", leitor);
+    decodificar.forEach((r) => r());
+    await vi.advanceTimersByTimeAsync(0);
+    // Primeiro quadro: o fantasma no lugar da capa, a tela nova invisível.
+    expect(fantasma()!.style.transform).toBe("translate(0px, 0px) scale(1)");
+    expect(fantasma()!.style.opacity).toBe("1");
+    expect(telaAtual().style.opacity).toBe("0");
+    await vi.advanceTimersByTimeAsync(1000);
+    await transicao;
+    expect(fantasma()).toBeNull(); // o fantasma foi removido
+    expect(telaAtual().style.opacity).toBe("");
+    // Nada pelo `element.animate`: no WebKitGTK com DMABUF, o compositor começava atrasado.
+    expect(animar).not.toHaveBeenCalled();
   });
 
-  it("ao fechar, o caminho inverso, com a capa real escondida até o fantasma pousar", async () => {
+  it("no meio do caminho, só transform e opacity mudam", async () => {
+    biblioteca();
+    const transicao = transicionar("livro-1", "abrir", leitor);
+    decodificar.forEach((r) => r());
+    await vi.advanceTimersByTimeAsync(80);
+    const f = fantasma()!;
+    expect(f.style.transform).toMatch(/^translate\([\d.]+px, [\d.]+px\) scale\([\d.]+\)$/);
+    expect(f.style.transform).not.toBe("translate(0px, 0px) scale(1)");
+    expect(Number(telaAtual().style.opacity)).toBeGreaterThan(0);
+    await concluir(transicao);
+  });
+
+  it("ao abrir, a imagem do fantasma fica pronta antes da troca de tela", async () => {
+    biblioteca();
+    const atualizar = vi.fn(leitor);
+    const transicao = transicionar("livro-1", "abrir", atualizar);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(atualizar).not.toHaveBeenCalled(); // a biblioteca continua parada, sem piscar
+    await concluir(transicao);
+    expect(atualizar).toHaveBeenCalledOnce();
+  });
+
+  it("uma imagem que não decodifica não prende a transição", async () => {
+    biblioteca();
+    const atualizar = vi.fn(leitor);
+    const transicao = transicionar("livro-1", "abrir", atualizar);
+    await vi.advanceTimersByTimeAsync(150);
+    expect(atualizar).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(1000);
+    await transicao;
+  });
+
+  it("ao fechar, o fantasma aparece (mesmo com a capa real escondida) e pousa sobre ela", async () => {
     leitor();
-    let visibilidadeDurante = "";
-    animar.mockImplementationOnce(function () {
-      visibilidadeDurante = document.querySelector<HTMLElement>(`[${ATRIBUTO_CAPA}]`)!.style
-        .visibility;
-      return { finished: Promise.resolve() } as unknown as Animation;
-    });
-    await transicionar("livro-1", "fechar", biblioteca);
-    expect(quadros(0)).toEqual([
-      { transform: "translate(190px, 30px) scale(4)" },
-      { transform: "translate(0px, 0px) scale(1)" },
-    ]);
-    expect(visibilidadeDurante).toBe("hidden");
-    expect(document.querySelector<HTMLElement>(`[${ATRIBUTO_CAPA}]`)!.style.visibility).toBe("");
+    const transicao = transicionar("livro-1", "fechar", biblioteca);
+    await vi.advanceTimersByTimeAsync(80);
+    // A capa recém-montada fica escondida; o clone dela, não.
+    expect(capaAtual()!.style.visibility).toBe("hidden");
+    expect(fantasma()!.style.visibility).toBe("visible");
+    await concluir(transicao);
+    expect(capaAtual()!.style.visibility).toBe("");
+    expect(telaAtual().style.opacity).toBe("");
+  });
+
+  it("ao fechar, não espera a imagem: usa a cópia guardada na abertura", async () => {
+    biblioteca();
+    await concluir(transicionar("livro-1", "abrir", leitor));
+    decodificar = [];
+    const transicao = transicionar("livro-1", "fechar", biblioteca);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(decodificar).toEqual([]); // nenhuma espera com a tela vazia
+    expect(fantasma()).not.toBeNull();
+    await concluir(transicao);
   });
 
   it("aguardarTransicao só resolve quando a animação termina", async () => {
     biblioteca();
-    let liberar!: () => void;
-    animar.mockImplementationOnce(
-      () => ({ finished: new Promise<void>((r) => (liberar = r)) }) as unknown as Animation,
-    );
     let esperou = false;
     const transicao = transicionar("livro-1", "abrir", () => {
       leitor();
       aguardarTransicao().then(() => (esperou = true));
     });
-    await new Promise((r) => setTimeout(r));
+    decodificar.forEach((r) => r());
+    await vi.advanceTimersByTimeAsync(50);
     expect(esperou).toBe(false);
-    liberar();
+    await vi.advanceTimersByTimeAsync(1000);
     await transicao;
     await Promise.resolve();
     expect(esperou).toBe(true);
@@ -116,15 +173,16 @@ describe("transicionar", () => {
     const atualizar = vi.fn(leitor);
     await transicionar("livro-1", "abrir", atualizar);
     expect(atualizar).toHaveBeenCalledOnce();
-    expect(animar).not.toHaveBeenCalled();
+    expect(fantasma()).toBeNull();
     await expect(aguardarTransicao()).resolves.toBeUndefined();
   });
 
   it("sem a capa na tela (ex.: livro aberto pela linha de comando), só troca", async () => {
     document.body.innerHTML = "";
     const atualizar = vi.fn(leitor);
-    await transicionar("livro-1", "abrir", atualizar);
+    await transicionar("livro-2", "abrir", atualizar);
     expect(atualizar).toHaveBeenCalledOnce();
-    expect(animar).not.toHaveBeenCalled();
+    expect(fantasma()).toBeNull();
+    expect(telaAtual().style.opacity).toBe("");
   });
 });

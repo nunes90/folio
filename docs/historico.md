@@ -1227,3 +1227,17 @@ retirado em `chore/sem-orca`): são histórico, não instrução.
   definida pela pessoa vale mais (`WEBKIT_DISABLE_DMABUF_RENDERER=1` volta ao contorno antigo). O WebKitGTK 2.50 do
   AppImage também conhece a variável. Com o renderizador ligado, a abertura e a volta piscam (não acontecia antes):
   fica para o PR seguinte, na transição (`lib/transicao.ts`).
+- **Animações sem piscar** (branch `fix/animacoes-sem-piscar`): com o renderizador DMABUF ligado (`FORCE_SHM`, o
+  PR anterior), abrir um livro, voltar à biblioteca e o aviso de continuação piscavam, e nenhuma variável do
+  WebKitGTK resolvia (pintura numa thread, sem atlas, pela CPU, relógio de vblank, XWayland). Uma gravação a 60 fps
+  (`gpu-screen-recorder`), lida quadro a quadro, mostrou o mecanismo: a animação entregue ao compositor começa com a
+  camada no estado final ou vazia, pintada 2 ou 3 quadros depois. A tela do leitor aparecia inteira, escurecia e só
+  então esmaecia; no hover, a capa sumia por 2 ou 3 quadros. Agora as entradas são feitas pela thread principal
+  (`animarQuadros`, `lib/transicoes.ts` no lugar de `fade`/`fly`, `abrirDialogo` no lugar do `@keyframes` dos
+  diálogos; o `::backdrop` aparece sem esmaecer), e o que transiciona já na tela (capas, barras de progresso, o véu
+  da uma ideia, as barras do modo foco) tem `will-change` de antemão. `semCompositor.test.ts` barra a volta de
+  `fade`/`fly`, `css:` e `@keyframes` de entrada. Custo medido: abrir e voltar caem de ~50 para ~45 fps (a tela é
+  repintada a cada quadro); o hover fica igual. A transição também deixou de voar com a capa vazia (a imagem é
+  decodificada antes; ao voltar, usa a cópia guardada na abertura). A virada de página (padrão: nenhuma) ficou de
+  fora: conferir numa gravação antes de mexer.
+||||||| 6a5c6a7
