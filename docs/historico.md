@@ -1261,3 +1261,7 @@ retirado em `chore/sem-orca`): são histórico, não instrução.
   `FOLIO_MEDIR_SEM_CAMADAS=1`, para comparar com e sem o `will-change` das capas. Com 5000 livros, as camadas só
   custam com a grade inteira desenhada: +37 MB (~7 KB por capa) e +0,45 s no End; com a grade inicial e depois de
   rolar, nenhuma diferença. Ficam (números em `docs/testes/desempenho.md`).
+- **WebdriverIO 10** (branch `chore/wdio-10`, no lugar dos PRs #160 a #163 do Dependabot, um pacote cada, que
+  misturavam a 9 e a 10): os quatro pacotes juntos. Na 10, o arquivo de cada sessão vai em `"wdio:specs"` (com
+  `specs`, "No specs found to run") e o `executeAsync` saiu: os 12 usos viraram `execute` com uma `Promise`, com o
+  mesmo `feito`. A suíte passa (54 testes), e o resumo deixou de dizer "0 total".

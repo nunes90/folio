@@ -28,7 +28,7 @@ c.commit()
 
 /** Mede na página: refazer o layout da grade, rolar 40 telas e filtrar pela busca. */
 const medirNaPagina = () =>
-  browser.executeAsync((feito) => {
+  browser.execute(() => new Promise((feito) => {
     const ul = document.querySelector('ul[aria-label="Livros"]');
     const quadro = () => new Promise((r) => requestAnimationFrame(() => r(performance.now())));
     (async () => {
@@ -68,7 +68,7 @@ const medirNaPagina = () =>
       await quadro();
       feito({ layout, mediana: tempos[20], pior: tempos.at(-1), busca, filtrados, desenhados });
     })();
-  });
+  }));
 
 describe("Medições da biblioteca", () => {
   it(`com ${N} livros`, async () => {

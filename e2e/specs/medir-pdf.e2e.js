@@ -27,7 +27,7 @@ async function virar(n, noite) {
   const tempos = [];
   for (let i = 0; i < n; i++) {
     const alvo = (await pagina()) + 1;
-    const t = await browser.executeAsync((alvo, noite, feito) => {
+    const t = await browser.execute((alvo, noite) => new Promise((feito) => {
       const t0 = performance.now();
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
       const conferir = () => {
@@ -39,7 +39,7 @@ async function virar(n, noite) {
         else setTimeout(conferir, 2);
       };
       conferir();
-    }, alvo, noite);
+    }), alvo, noite);
     tempos.push(t);
     await browser.pause(60);
   }
@@ -59,7 +59,7 @@ describe("medir o PDF", () => {
     await botao("Voltar à biblioteca", "//header").click();
     await $("nav[aria-label='Estantes']").waitForDisplayed();
     await browser.pause(800);
-    const t = await browser.executeAsync((feito) => {
+    const t = await browser.execute(() => new Promise((feito) => {
       const t0 = performance.now();
       const capa = document.querySelector("[data-capa-livro]");
       (capa.closest("button") ?? capa.parentElement.querySelector("button") ?? capa).click();
@@ -69,7 +69,7 @@ describe("medir o PDF", () => {
         else setTimeout(conferir, 5);
       };
       conferir();
-    });
+    }));
     medida("abrir até a primeira página desenhada", `${t} ms`);
     await browser.pause(1500);
   });

@@ -31,9 +31,9 @@ describe("capturas", () => {
   it("telas principais em cada tamanho", async () => {
     fs.mkdirSync(pasta, { recursive: true });
     await esperarLivro("Dom Casmurro");
-    await browser.executeAsync((caminhos, feito) => {
+    await browser.execute((caminhos) => new Promise((feito) => {
       window.__TAURI_INTERNALS__.invoke("importar_livros", { caminhos }).then(feito, feito);
-    }, ["ingles.epub", "espanhol.epub", "texto.pdf"].map((f) => path.join(raiz, "tests/fixtures", f)));
+    }), ["ingles.epub", "espanhol.epub", "texto.pdf"].map((f) => path.join(raiz, "tests/fixtures", f)));
     for (const [l, a] of TAMANHOS) {
       await browser.setWindowSize(l, a);
       await browser.pause(600);

@@ -22,8 +22,9 @@ let pastaDaSessao;
 
 function sessao(spec, livro) {
   return {
-    maxInstances: 1,
-    specs: [spec],
+    // Com o prefixo "wdio:" desde o WebdriverIO 10 (sem ele, nenhum arquivo é achado).
+    "wdio:maxInstances": 1,
+    "wdio:specs": [spec],
     "tauri:options": {
       // FOLIO_APP: outro binário (ex.: compilado em outra pasta, para não sobrescrever o de quem
       // está com o `cargo tauri dev` aberto).
