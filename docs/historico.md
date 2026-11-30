@@ -1256,3 +1256,8 @@ retirado em `chore/sem-orca`): são histórico, não instrução.
   nesse meio, e de 100 ms sobrava só o fim. Agora `animarVirada` usa `animarQuadros` (que ganhou um `AbortSignal`:
   `cancelarVirada` para os quadros e devolve a área sem transform na hora) e `estiloDaVirada` calcula o estilo em
   cada ponto do movimento, no lugar dos keyframes.
+- **Memória da biblioteca grande** (branch `test/memoria-biblioteca`): a medição `FOLIO_MEDIR_BIBLIOTECA` passou a
+  medir a memória anônima da página (a leitura foi de `medir-memoria` para `ajuda.js`) e ganhou
+  `FOLIO_MEDIR_SEM_CAMADAS=1`, para comparar com e sem o `will-change` das capas. Com 5000 livros, as camadas só
+  custam com a grade inteira desenhada: +37 MB (~7 KB por capa) e +0,45 s no End; com a grade inicial e depois de
+  rolar, nenhuma diferença. Ficam (números em `docs/testes/desempenho.md`).

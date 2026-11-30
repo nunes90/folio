@@ -3,36 +3,10 @@
 // Mede a memória anônima do processo da página (a que o PDF faz crescer; PSS e RSS enganam, ver
 // docs/testes/desempenho.md) em cada etapa, conta o que há na página (canvas, texto) e depois vai
 // soltando uma coisa de cada vez, para ver quanto cada uma segurava.
-import fs from "node:fs";
 import path from "node:path";
-import { ate, botao, esperarLivro } from "./ajuda.js";
+import { anonima, assentada, ate, botao, esperarLivro } from "./ajuda.js";
 
 const medida = (nome, valor) => console.log(`[medida] ${nome}: ${valor}`);
-
-/** Memória anônima (MB) do processo da página desta sessão. */
-function anonima() {
-  let kb = 0;
-  for (const pid of fs.readdirSync("/proc").filter((p) => /^\d+$/.test(p))) {
-    try {
-      if (!fs.readFileSync(`/proc/${pid}/environ`, "latin1").includes("folio-e2e-")) continue;
-      if (!/WebKitWebProces/.test(fs.readFileSync(`/proc/${pid}/comm`, "latin1"))) continue;
-      kb += Number(fs.readFileSync(`/proc/${pid}/smaps_rollup`, "latin1").match(/Anonymous:\s+(\d+)/)?.[1] ?? 0);
-    } catch {
-      // O processo terminou no meio da leitura.
-    }
-  }
-  return Math.round(kb / 1024);
-}
-
-/** Espera a memória assentar (o coletor de lixo roda quando quer) e devolve a menor de 4 leituras. */
-async function assentada() {
-  let menor = Infinity;
-  for (let i = 0; i < 4; i++) {
-    await browser.pause(1500);
-    menor = Math.min(menor, anonima());
-  }
-  return menor;
-}
 
 /** O que há na página: os canvas (e quanto ocupam, a 4 bytes por pixel), as páginas e o texto. */
 const naPagina = () =>

@@ -79,7 +79,7 @@ reais: `XDG_DATA_HOME`, `XDG_CACHE_HOME`, `XDG_STATE_HOME`.
   `cd crates/app && CARGO_TARGET_DIR=<raiz>/target/e2e cargo tauri build --debug --no-bundle` (caminho absoluto),
   depois, em `e2e/`, `FOLIO_APP=<raiz>/target/e2e/debug/folio ./virtual.sh npm test`.
 - Medições (não são testes): `FOLIO_MEDIR=<pdf>` (abrir e virar) e `FOLIO_MEDIR_IMPORTAR=<pasta>` (janela parada
-  durante a importação), `FOLIO_MEDIR_BIBLIOTECA=5000` (a grade com muitos livros) e `FOLIO_MEDIR_MEMORIA=<pdf>` (de onde
+  durante a importação), `FOLIO_MEDIR_BIBLIOTECA=5000` (a grade com muitos livros, com a memória; `FOLIO_MEDIR_SEM_CAMADAS=1` tira o `will-change` das capas) e `FOLIO_MEDIR_MEMORIA=<pdf>` (de onde
   vem a memória de um PDF; o ruído entre rodadas iguais chega a 40 MB: só vale o que se repete). Capturas em seis larguras: `FOLIO_CAPTURAS=<pasta>` (com `FOLIO_TELA=2600x1600`); na CI,
   o workflow Capturas as guarda como artefato nos PRs de layout.
 - Memória: PSS/anon de `/proc/<pid>/smaps_rollup`, não a soma do RSS (`scripts/memoria.sh`).

@@ -1,11 +1,14 @@
 // Mede a biblioteca com muitos livros (M36; não é um teste): FOLIO_MEDIR_BIBLIOTECA=5000 ./virtual.sh npm test
 // Enche o banco da sessão de teste com cópias do registro do livro aberto (a mesma capa, títulos
 // diferentes), recarrega a página e mede: o tempo para voltar do leitor à biblioteca, o custo de
-// refazer o layout, a rolagem (que vai desenhando a grade em lotes) e a busca.
+// refazer o layout, a rolagem (que vai desenhando a grade em lotes), a busca e a memória da
+// página com a grade inicial, depois de rolar e com a grade inteira.
+// FOLIO_MEDIR_SEM_CAMADAS=1 tira o `will-change` das capas (a camada própria de cada uma, contra a
+// piscada no hover): rodar com e sem, e comparar a memória.
 // Tela virtual, sem GPU: serve para comparar, não como número absoluto.
 import { execFileSync } from "node:child_process";
 import path from "node:path";
-import { ate, botao, esperarLivro } from "./ajuda.js";
+import { assentada, ate, botao, esperarLivro } from "./ajuda.js";
 
 const N = Number(process.env.FOLIO_MEDIR_BIBLIOTECA);
 const medida = (nome, valor) => console.log(`[medida] ${nome}: ${valor}`);
@@ -79,12 +82,20 @@ describe("Medições da biblioteca", () => {
     await browser.execute(() => location.reload());
     await browser.pause(1000);
     await esperarLivro("Dom Casmurro");
+    if (process.env.FOLIO_MEDIR_SEM_CAMADAS === "1") {
+      await browser.execute(() => {
+        const estilo = document.createElement("style");
+        estilo.textContent = "ul[aria-label='Livros'] :is(img, .capa-substituta, .progresso-capa) { will-change: auto !important; }";
+        document.head.append(estilo);
+      });
+      medida("camadas das capas", "sem will-change (FOLIO_MEDIR_SEM_CAMADAS=1)");
+    } else medida("camadas das capas", "com will-change");
     await browser.pause(1500);
     const t0 = Date.now();
     await botao("Voltar à biblioteca", "//header").click();
     await ate(async () => (await cartoes()) >= 100, "a grade não apareceu", 120000);
     medida("do leitor de volta à biblioteca, com a grade desenhada", `${Date.now() - t0} ms (${await cartoes()} cartões)`);
-    await browser.pause(2000);
+    medida("memória da página, grade inicial", `${await assentada()} MB (${await cartoes()} cartões)`);
     await browser.setTimeout({ script: 120000 });
 
     const ms = (v) => `${Math.round(v)} ms`;
@@ -94,6 +105,7 @@ describe("Medições da biblioteca", () => {
       `layout ${ms(r.layout)}; rolagem: mediana ${ms(r.mediana)} por quadro, pior ${ms(r.pior)}; busca ${ms(r.busca)} (${r.filtrados} cartões)`,
     );
     medida("cartões desenhados depois de rolar 40 telas", r.desenhados);
+    medida("memória da página, depois de rolar", `${await assentada()} MB (${await cartoes()} cartões)`);
     // Pelo teclado: End leva ao último livro, e a grade passa a ter todos.
     await browser.execute(() => document.querySelector('ul[aria-label="Livros"] button.livro').focus());
     const t1 = Date.now();
@@ -101,5 +113,6 @@ describe("Medições da biblioteca", () => {
     await ate(async () => (await cartoes()) > N, "End não desenhou a grade inteira", 120000);
     const ultimo = await browser.execute(() => document.activeElement?.querySelector(".titulo")?.textContent?.trim());
     medida("End: a grade inteira e o foco no último livro", `${Date.now() - t1} ms (${await cartoes()} cartões; foco em “${ultimo}”)`);
+    medida("memória da página, grade inteira (no fim)", `${await assentada()} MB`);
   });
 });

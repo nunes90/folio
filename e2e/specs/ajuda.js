@@ -1,6 +1,7 @@
 // O que os testes têm em comum. Os elementos são procurados de novo a cada tentativa: a tela
 // troca (biblioteca, leitor) e uma referência guardada fica velha.
 import { execFileSync } from "node:child_process";
+import fs from "node:fs";
 import path from "node:path";
 import { Key } from "webdriverio";
 
@@ -81,3 +82,30 @@ export const noDialogo = (nome) =>
     (n) => [...document.querySelectorAll("dialog[open] button")].find((b) => b.textContent.trim() === n)?.click(),
     nome,
   );
+
+// Memória (medições, não testes): a anônima do processo da página, a que a página faz crescer
+// (PSS e RSS enganam, ver docs/testes/desempenho.md).
+/** Memória anônima (MB) do processo da página desta sessão. */
+export function anonima() {
+  let kb = 0;
+  for (const pid of fs.readdirSync("/proc").filter((p) => /^\d+$/.test(p))) {
+    try {
+      if (!fs.readFileSync(`/proc/${pid}/environ`, "latin1").includes("folio-e2e-")) continue;
+      if (!/WebKitWebProces/.test(fs.readFileSync(`/proc/${pid}/comm`, "latin1"))) continue;
+      kb += Number(fs.readFileSync(`/proc/${pid}/smaps_rollup`, "latin1").match(/Anonymous:\s+(\d+)/)?.[1] ?? 0);
+    } catch {
+      // O processo terminou no meio da leitura.
+    }
+  }
+  return Math.round(kb / 1024);
+}
+
+/** Espera a memória assentar (o coletor de lixo roda quando quer) e devolve a menor de 4 leituras. */
+export async function assentada() {
+  let menor = Infinity;
+  for (let i = 0; i < 4; i++) {
+    await browser.pause(1500);
+    menor = Math.min(menor, anonima());
+  }
+  return menor;
+}
