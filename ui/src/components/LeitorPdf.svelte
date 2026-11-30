@@ -7,7 +7,7 @@
   import "../lib/paginasPdf.css";
   import BarraPdf from "./BarraPdf.svelte";
   import ControlesVoz from "./ControlesVoz.svelte";
-  import { idiomaDoTexto } from "../lib/idioma";
+  import { idiomaDoTexto, paginasParaIdioma } from "../lib/idioma";
   import {
     blocoDasFrases,
     prepararVoz,
@@ -20,6 +20,7 @@
   import { pedirParaAbrir } from "../lib/linkExterno.svelte";
   import { Caminho, ehVoltar } from "../lib/caminho.svelte";
   import { ControleVoz } from "../lib/controleVoz.svelte";
+  import { alturaParaCentralizar, vozMudaDePagina } from "../lib/acompanharVoz";
   import Indice from "./Indice.svelte";
   import AbasIndice, { type Aba } from "./AbasIndice.svelte";
   import DestaquesDoLeitor from "./DestaquesDoLeitor.svelte";
@@ -587,12 +588,12 @@
   }
 
   /**
-   * O idioma pelo texto de até 6 páginas a partir de `n` (a capa ou um título sozinho não bastam),
-   * juntando o texto até dar para dizer.
+   * O idioma pelo texto das páginas perto de `n` (a capa ou um título sozinho não bastam; perto do
+   * fim, listas de nomes), juntando o texto até dar para dizer.
    */
   async function idiomaPelasPaginas(documento: PDFDocumentProxy, n: number): Promise<string | null> {
     let texto = "";
-    for (let p = n; p <= Math.min(documento.numPages, n + 5); p++) {
+    for (const p of paginasParaIdioma(n, documento.numPages)) {
       texto += " " + (await textoDaPagina(documento, p));
       const idioma = idiomaDoTexto(texto);
       if (idioma) return idioma;
@@ -1101,7 +1102,7 @@
       leitura.marca = Number(marca);
       const frase = leitura.frases[leitura.marca];
       // A frase lida fica realçada (o mesmo do EPUB); se a página mudou à mão, volta.
-      if (leitura.pagina !== pagina) irPara(leitura.pagina);
+      levarVozAte(leitura.pagina);
       if (frase) mostrarFraseLida(leitura.pagina, frase);
     },
     // O trecho seguinte da página (ou a página seguinte).
@@ -1117,7 +1118,7 @@
     },
     mostrarFrase: (frase) => {
       const n = paginaDaFrase(frase);
-      if (n !== pagina) irPara(n);
+      levarVozAte(n);
       mostrarFraseLida(n, frase);
     },
     blocoDoTrecho: (frases, desde) => {
@@ -1165,7 +1166,7 @@
   async function lerDesde(n: number, inicio: number, lerAPrimeira = true) {
     const minha = voz.novaVez();
     for (let p = n, de = inicio, forcar = lerAPrimeira; p <= total; p++, de = 0, forcar = false) {
-      if (p !== pagina) irPara(p);
+      levarVozAte(p);
       const frases = await frasesDaPagina(p);
       // Só o texto principal: a margem, as legendas e o número da página não são lidos.
       const principais = (await ideiasDaPagina(p)).flat();
@@ -1211,11 +1212,25 @@
    * A frase marcada pela voz (M23b), realçada numa camada como a dos destaques: não usa a
    * seleção (um clique não a desfaz e ela fica na pausa) e segue as linhas do texto.
    */
+  /** A voz leva a tela à página `n` só quando precisa (ver `vozMudaDePagina`). */
+  function levarVozAte(n: number) {
+    const continuo = preferencias.modoPdf === "rolagem" || umaIdeia;
+    const desenhada = !!paginaEl(n)?.querySelector(".textLayer:has(span)");
+    if (vozMudaDePagina({ lida: n, atual: pagina, continuo, desenhada })) irPara(n);
+  }
+
   function mostrarFraseLida(n: number, frase: Range) {
     voz.fraseLida = frase;
     const caixa = paginaEl(n)?.getBoundingClientRect();
     const retangulos = caixa ? retangulosNaPagina([...frase.getClientRects()], caixa) : [];
     trocarRealce({ pagina: n, retangulos });
+    // A frase saiu da tela (página mais alta que a janela, rolagem contínua, zoom): a página
+    // rola até ela, senão a leitura segue fora da vista.
+    if (caixa) {
+      const tela = conteiner.getBoundingClientRect();
+      const y = alturaParaCentralizar(retangulos, caixa, tela);
+      if (y !== null) centralizarEm(y);
+    }
   }
 
   function trocarRealce(novo: typeof realceVoz) {

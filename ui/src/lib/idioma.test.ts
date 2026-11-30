@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { idiomaDoTexto } from "./idioma";
+import { idiomaDoTexto, paginasParaIdioma } from "./idioma";
 
 const INGLES =
   "In this chapter, you will learn how to write your first C program. We start with the basic structure " +
@@ -47,5 +47,20 @@ describe("idiomaDoTexto", () => {
     const texto =
       INGLES + " int main(void) { printf(\"hello\"); return 0; } " + INGLES.split(". ")[1];
     expect(idiomaDoTexto(texto)).toBe("en");
+  });
+});
+
+describe("paginasParaIdioma", () => {
+  it("começa pela página dada e segue até 6 páginas", () => {
+    expect(paginasParaIdioma(1, 100)).toEqual([1, 2, 3, 4, 5, 6]);
+  });
+
+  it("perto do fim (listas, índice), volta para as páginas de antes", () => {
+    // O Guia de Estudos: as últimas páginas são só listas de nomes.
+    expect(paginasParaIdioma(20, 21)).toEqual([20, 21, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10]);
+  });
+
+  it("documento curto: todas as páginas, sem repetir", () => {
+    expect(paginasParaIdioma(2, 3)).toEqual([2, 3, 1]);
   });
 });
