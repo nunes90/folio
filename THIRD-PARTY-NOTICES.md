@@ -208,7 +208,7 @@ nem ligado ao programa.
 - **litemap** 0.8.3 · Unicode-3.0 · https://github.com/unicode-org/icu4x · [texto 84]
 - **lock_api** 0.4.14 · MIT OR Apache-2.0 · https://github.com/Amanieu/parking_lot · [texto 100]
 - **log** 0.4.34 · MIT OR Apache-2.0 · https://github.com/rust-lang/log · [texto 12]
-- **lopdf** 0.45.0 · MIT · https://github.com/J-F-Liu/lopdf · [texto 101]
+- **lopdf** 0.47.0 · MIT · https://github.com/J-F-Liu/lopdf · [texto 101]
 - **markup5ever** 0.39.0 · MIT OR Apache-2.0 · https://github.com/servo/html5ever · [texto 78]
 - **matchers** 0.2.0 · MIT · https://github.com/hawkw/matchers · [texto 102]
 - **md-5** 0.11.0 · MIT OR Apache-2.0 · https://github.com/RustCrypto/hashes · [texto 103]
