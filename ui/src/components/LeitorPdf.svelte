@@ -20,6 +20,7 @@
   import { pedirParaAbrir } from "../lib/linkExterno.svelte";
   import { Caminho, ehVoltar } from "../lib/caminho.svelte";
   import { ControleVoz } from "../lib/controleVoz.svelte";
+  import { alturaParaCentralizar } from "../lib/acompanharVoz";
   import Indice from "./Indice.svelte";
   import AbasIndice, { type Aba } from "./AbasIndice.svelte";
   import DestaquesDoLeitor from "./DestaquesDoLeitor.svelte";
@@ -1216,6 +1217,13 @@
     const caixa = paginaEl(n)?.getBoundingClientRect();
     const retangulos = caixa ? retangulosNaPagina([...frase.getClientRects()], caixa) : [];
     trocarRealce({ pagina: n, retangulos });
+    // A frase saiu da tela (página mais alta que a janela, rolagem contínua, zoom): a página
+    // rola até ela, senão a leitura segue fora da vista.
+    if (caixa) {
+      const tela = conteiner.getBoundingClientRect();
+      const y = alturaParaCentralizar(retangulos, caixa, tela);
+      if (y !== null) centralizarEm(y);
+    }
   }
 
   function trocarRealce(novo: typeof realceVoz) {
