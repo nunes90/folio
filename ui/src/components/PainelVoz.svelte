@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
+  import Icone from "./Icone.svelte";
   import { LIMITES, type Preferencias } from "../lib/preferencias.svelte";
   import {
     descreverVoz,
@@ -7,14 +8,16 @@
     idiomasInstalados,
     megabytes,
     porcentagem,
+    rotuloDaVoz,
     vozEscolhida,
     vozNatural,
     type ModeloDeVoz,
   } from "../lib/vozNatural.svelte";
 
-  // Aba "Voz" do painel Aparência, igual nos dois formatos (M27c, M27e): a velocidade; por idioma
-  // com alguma voz baixada, usar a voz natural, a voz (do Kokoro ou leve, do Piper) e a amostra; e
-  // os downloads: o Kokoro (inglês e português) e as vozes leves (uma por download, só inglês).
+  // Aba "Voz" do painel Aparência, igual nos dois formatos (M27c, M27e). Primeiro o que se usa
+  // sempre: a velocidade e, por idioma com alguma voz baixada, um menu só (a voz do sistema ou uma
+  // das naturais, do Kokoro ou leves, do Piper) com a amostra. Depois, recolhido em "Gerenciar
+  // vozes", o que se usa uma vez: os downloads do Kokoro (inglês e português) e das vozes leves.
   let {
     preferencias,
     onMudar,
@@ -36,12 +39,36 @@
   );
   /** O que o status diz ao leitor de tela sobre a amostra: só "Preparando a voz…", e só se demorar. */
   const statusAmostra = $derived(vozNatural.amostraAtual?.demorando ? "Preparando a voz…" : "");
+  // Para a nota sob os menus: só o que vale para as vozes baixadas.
+  const vozesBaixadas = $derived(idiomas.flatMap((i) => i.vozes));
+  const comNota = $derived(vozesBaixadas.some((x) => x.nota));
+  const kokoroSemNota = $derived(vozesBaixadas.some((x) => x.modelo.tipo === "kokoro" && !x.nota));
+  const temLeve = $derived(vozesBaixadas.some((x) => x.modelo.tipo === "piper"));
+
+  /** No menu de cada idioma, o valor da voz do sistema (as outras opções são ids de voz). */
+  const SISTEMA = "sistema";
+
+  function escolher(idioma: (typeof idiomas)[number], valor: string) {
+    onMudar(
+      valor === SISTEMA
+        ? { [idioma.pref]: false }
+        : { [idioma.pref]: true, [idioma.escolha]: valor },
+    );
+  }
+
+  // "Gerenciar vozes": recolhido quando já há voz para escolher; aberto sem nenhuma (baixar é o
+  // único caminho) e durante um download. Depois de um clique, vale o que a pessoa escolheu.
+  let gerenciarEscolhido = $state<boolean | null>(null);
+  const gerenciarAberto = $derived(
+    gerenciarEscolhido ?? (idiomas.length === 0 || baixando !== null),
+  );
+
   /** O modelo cuja remoção pede confirmação (no próprio lugar: o download é grande para refazer). */
   let confirmarRemocao = $state<string | null>(null);
 
   // O foco não se perde quando o botão em que ele estava some: "Baixar" vira a barra com
-  // "Cancelar o download", que vira, no fim, o primeiro botão do bloco daquele modelo (ou a
-  // primeira opção de voz, no Kokoro). Sem isso, o foco caía no body.
+  // "Cancelar o download", que vira, no fim, o primeiro botão do bloco daquele modelo (ou o menu
+  // de voz do primeiro idioma, no Kokoro). Sem isso, o foco caía no body.
   let painel = $state<HTMLElement>();
   let focoNoDownload = false;
   let baixandoAntes: string | null = null;
@@ -49,6 +76,9 @@
     tick().then(() => painel?.querySelector<HTMLElement>(seletor)?.focus());
   }
   function baixar(id: string) {
+    // Quem baixa está gerenciando as vozes: a seção não se recolhe sozinha quando o idioma ganha
+    // voz (o foco iria para um botão que sumiu).
+    gerenciarEscolhido = true;
     focoNoDownload = true;
     vozNatural.baixar(id);
     focar(".baixando button");
@@ -59,7 +89,7 @@
       focoNoDownload = false;
       const m = vozNatural.modelos.find((x) => x.id === baixandoAntes);
       focar(
-        m?.tipo === "kokoro" && m.instalado ? ".vozes input" : `[data-modelo="${baixandoAntes}"] button`,
+        m?.tipo === "kokoro" && m.instalado ? ".idioma select" : `[data-modelo="${baixandoAntes}"] button`,
       );
     }
     baixandoAntes = agora;
@@ -151,60 +181,69 @@
   {/if}
 
   {#each idiomas as idioma (idioma.base)}
+    {@const usando = preferencias[idioma.pref]}
     {@const atual = idioma.atual}
     {@const amostra = vozNatural.amostraAtual}
     {@const desta = amostra?.voz === atual.id ? amostra.fase : null}
-    <fieldset class="vozes">
-      <legend>Livros em {idioma.nome}</legend>
-      <label class="opcao">
-        <input
-          type="checkbox"
-          checked={preferencias[idioma.pref]}
-          onchange={(e) => onMudar({ [idioma.pref]: e.currentTarget.checked })}
-        />
-        Usar a voz natural em livros em {idioma.nome}
-      </label>
-      {#if idioma.vozes.length > 1}
-        <div role="radiogroup" aria-label="Voz em {idioma.nome}" class="radios">
+    <div class="idioma">
+      <label for="voz-{idioma.base}">Livros em {idioma.nome}</label>
+      <div class="linha">
+        <select
+          id="voz-{idioma.base}"
+          value={usando ? atual.id : SISTEMA}
+          onchange={(e) => escolher(idioma, e.currentTarget.value)}
+        >
+          <option value={SISTEMA}>Voz do sistema</option>
           {#each idioma.vozes as voz (voz.id)}
-            <label class="opcao">
-              <input
-                type="radio"
-                name="voz-natural-{idioma.base}"
-                value={voz.id}
-                checked={atual.id === voz.id}
-                onchange={() => onMudar({ [idioma.escolha]: voz.id })}
-              />
-              <span>
-                {voz.nome}
-                <span class="descricao">{descreverVoz(voz)}</span>
-              </span>
-            </label>
+            <option value={voz.id}>{rotuloDaVoz(voz)}</option>
           {/each}
-        </div>
-      {:else}
-        <p class="voz-unica">
-          Voz: {atual.nome} <span class="descricao">{descreverVoz(atual)}</span>
-        </p>
-      {/if}
-      <!-- O nome não muda (só o ícone). -->
-      <button
-        type="button"
-        class="amostra"
-        class:ativa={desta !== null}
-        aria-busy={desta === "preparando"}
-        onclick={() => vozNatural.amostra(atual.id)}
-      >
-        {#if desta === "preparando"}
-          <span class="girando" aria-hidden="true"></span>
-        {:else if desta === "tocando"}
-          <span class="ondas" aria-hidden="true"><i></i><i></i><i></i></span>
+        </select>
+        {#if usando}
+          <!-- O nome não muda (só o ícone). -->
+          <button
+            type="button"
+            class="amostra"
+            class:ativa={desta !== null}
+            aria-busy={desta === "preparando"}
+            onclick={() => vozNatural.amostra(atual.id)}
+          >
+            {#if desta === "preparando"}
+              <span class="girando" aria-hidden="true"></span>
+            {:else if desta === "tocando"}
+              <span class="ondas" aria-hidden="true"><i></i><i></i><i></i></span>
+            {/if}
+            Ouvir amostra <span class="so-leitor-de-tela">({atual.nome})</span>
+          </button>
         {/if}
-        Ouvir amostra ({atual.nome})
-      </button>
-    </fieldset>
+      </div>
+    </div>
   {/each}
 
+  <p class="nota">
+    {#if idiomas.length}
+      {#if comNota}A nota é a do autor do Kokoro: estima a qualidade e a quantidade do áudio com que a
+        voz foi treinada (A é a melhor).{/if}
+      {#if kokoroSemNota}As vozes em português não têm nota oficial.{/if}
+      {#if temLeve}As leves, do Piper, soam um pouco menos naturais e geram a voz cerca de dez vezes
+        mais rápido.{/if}
+      Livros em outros idiomas usam a voz do sistema.
+    {:else}
+      Os livros usam a voz do sistema. Para uma voz mais natural, baixe uma abaixo.
+    {/if}
+  </p>
+
+  <button
+    type="button"
+    class="discreto gerenciar"
+    aria-expanded={gerenciarAberto}
+    aria-controls="gerenciar-vozes"
+    onclick={() => (gerenciarEscolhido = !gerenciarAberto)}
+  >
+    <Icone nome={gerenciarAberto ? "acima" : "abaixo"} />Gerenciar vozes
+  </button>
+
+  {#if gerenciarAberto}
+  <div id="gerenciar-vozes" class="gerenciar-vozes">
   {#if kokoro}
     <fieldset data-modelo={kokoro.id}>
       <legend>Voz natural</legend>
@@ -265,6 +304,9 @@
     </fieldset>
   {/if}
 
+  </div>
+  {/if}
+
   <!-- Por último: um objeto focável não fica no fim de um grupo com texto (docs/leitor-de-tela.md). -->
   <p class="so-leitor-de-tela" role="status">{statusAmostra}</p>
 </div>
@@ -310,27 +352,38 @@
     align-self: flex-start;
   }
 
-  .vozes,
-  .radios {
+  /* Uma linha por idioma: o rótulo em cima; o menu e a amostra lado a lado (quebram se faltar
+     espaço). */
+  .idioma {
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
   }
 
-  .vozes > button {
-    align-self: flex-start;
-    margin-block-start: 0.25rem;
-  }
-
-  .voz-unica {
-    margin: 0;
-  }
-
-  .opcao {
+  .linha {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem;
+  }
+
+  .linha select {
+    flex: 1 1 14rem;
+    min-width: 0;
     min-height: 2.25rem;
+  }
+
+  .gerenciar {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    align-self: flex-start;
+  }
+
+  .gerenciar-vozes {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
   }
 
   .descricao {

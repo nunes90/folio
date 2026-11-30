@@ -12,6 +12,7 @@ import {
   descreverVoz,
   megabytes,
   porcentagem,
+  rotuloDaVoz,
   vozEscolhida,
   type ModeloDeVoz,
 } from "./vozNatural.svelte";
@@ -122,7 +123,8 @@ describe("comandosDaVozNatural", () => {
     expect(lista[1].dica).toBe("atual · inglês britânico, masculina");
     expect(lista[0].dica).toBe("inglês americano, feminina");
     lista[0].executar();
-    expect(mudar).toHaveBeenCalledWith({ vozNatural: "af_heart" });
+    // Como no menu da aba Voz: escolher uma voz natural também a liga.
+    expect(mudar).toHaveBeenCalledWith({ vozNaturalEmIngles: true, vozNatural: "af_heart" });
     lista[2].executar();
     expect(a.amostra).toHaveBeenCalledWith("bm_george");
     lista[3].executar();
@@ -219,7 +221,10 @@ describe("comandosDaVozNatural", () => {
     const alex = lista.find((c) => c.titulo === "Voz em português: Alex")!;
     expect(alex.dica).toMatch(/^atual/);
     lista.find((c) => c.titulo === "Voz em português: Dora")!.executar();
-    expect(mudar).toHaveBeenCalledWith({ vozNaturalPortugues: "pf_dora" });
+    expect(mudar).toHaveBeenCalledWith({
+      vozNaturalEmPortugues: true,
+      vozNaturalPortugues: "pf_dora",
+    });
     expect(vozEscolhida([m], p, "pt")!.nome).toBe("Alex");
     // Cada idioma com a sua escolha.
     expect(vozEscolhida([m], p, "en")!.nome).toBe("Heart");
@@ -336,5 +341,36 @@ describe("AvisoDePreparo", () => {
     expect(dispensar).toHaveBeenCalledWith(7);
     p.terminar();
     expect(dispensar).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("comandos da voz natural com a voz do sistema escolhida", () => {
+  it("nenhuma voz natural aparece como atual", () => {
+    const lista = comandosDaVozNatural(
+      { modelos: [MODELO], baixando: null, espeak: true },
+      { ...PADRAO, vozNaturalEmIngles: false },
+      vi.fn(),
+      { baixar: vi.fn(), cancelar: vi.fn(), remover: vi.fn(), amostra: vi.fn() },
+    );
+    const vozes = lista.filter((c) => c.titulo.startsWith("Voz: "));
+    expect(vozes.length).toBeGreaterThan(0);
+    expect(vozes.every((c) => !c.dica?.startsWith("atual"))).toBe(true);
+  });
+});
+
+describe("rotuloDaVoz", () => {
+  const kokoro = { ...MODELO, nome: "Kokoro", tipo: "kokoro" as const };
+  it("com a nota do autor, sem ela (o português) e a leve", () => {
+    expect(
+      rotuloDaVoz({ id: "af_heart", nome: "Heart", idioma: "en-US", genero: "feminina", nota: "A", modelo: kokoro }),
+    ).toBe("Heart — Kokoro, nota A · inglês americano, feminina");
+    // Sem nota oficial, nenhuma: não se inventa.
+    expect(
+      rotuloDaVoz({ id: "pf_dora", nome: "Dora", idioma: "pt-BR", genero: "feminina", nota: null, modelo: kokoro }),
+    ).toBe("Dora — Kokoro · português do Brasil, feminina");
+    const piper = { ...MODELO, id: "piper-x", nome: "Norman", tipo: "piper" as const };
+    expect(
+      rotuloDaVoz({ id: "x", nome: "Norman", idioma: "en-US", genero: "masculina", modelo: piper }),
+    ).toBe("Norman — Piper, leve · inglês americano, masculina");
   });
 });

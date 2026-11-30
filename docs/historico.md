@@ -1241,3 +1241,12 @@ retirado em `chore/sem-orca`): são histórico, não instrução.
   decodificada antes; ao voltar, usa a cópia guardada na abertura). A virada de página (padrão: nenhuma) ficou de
   fora: conferir numa gravação antes de mexer.
 ||||||| 6a5c6a7
+- **Aba Voz mais simples** (branch `feat/painel-voz-simples`): o Lucas achou a aba confusa, com opções demais. Ela
+  misturava o que se usa sempre (velocidade e voz) com o que se usa uma vez (baixar e remover modelos), e a voz de
+  cada idioma estava em dois controles (a caixa "Usar a voz natural" e uma lista de até 7 rádios). Agora: a
+  velocidade; um menu por idioma ("Voz do sistema" ou uma voz natural, com a descrição) e "Ouvir amostra", só com
+  uma voz natural escolhida; e os downloads recolhidos em "Gerenciar vozes" (aberto quando ainda não há voz e
+  depois de um download começado ali). Escolher uma voz natural, no menu ou na paleta ("Voz: Heart"), também a liga.
+  Cada opção diz o modelo e a nota do autor, para comparar antes de ouvir: `VozDoCatalogo::nota` traz as do Kokoro
+  (VOICES.md: Heart A, Bella A−, Michael C+, Isabella e George C); o português e o Piper não têm nota oficial e ficam
+  sem (números honestos). A nota mede os dados de treino, não o que se ouve: a amostra continua sendo o teste.

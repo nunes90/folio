@@ -13,6 +13,8 @@ export interface VozDoCatalogo {
   /** BCP 47: "en-US", "en-GB". */
   idioma: string;
   genero: "feminina" | "masculina";
+  /** A nota do autor do modelo, quando há (a do Kokoro: "A", "A−", "C+"…); `null` sem nota oficial. */
+  nota?: string | null;
 }
 
 export interface ModeloDeVoz {
@@ -54,6 +56,17 @@ export interface VozInstalada extends VozDoCatalogo {
 export function descreverVoz(v: VozDoCatalogo & { modelo?: ModeloDeVoz }): string {
   const leve = v.modelo?.tipo === "piper" ? ", leve" : "";
   return `${IDIOMAS[v.idioma] ?? v.idioma}, ${v.genero}${leve}`;
+}
+
+/**
+ * A opção da voz no menu da aba Voz: o nome, o modelo (com a nota do autor, quando há) e o
+ * idioma e o gênero. "Heart — Kokoro, nota A · inglês americano, feminina";
+ * "Norman — Piper, leve · inglês americano, masculina".
+ */
+export function rotuloDaVoz(v: VozInstalada): string {
+  const modelo =
+    v.modelo.tipo === "piper" ? "Piper, leve" : v.nota ? `${v.modelo.nome}, nota ${v.nota}` : v.modelo.nome;
+  return `${v.nome} — ${modelo} · ${IDIOMAS[v.idioma] ?? v.idioma}, ${v.genero}`;
 }
 
 /** "152 MB" (megabytes decimais, como os gerenciadores de arquivos). */
@@ -310,16 +323,18 @@ export function comandosDaVozNatural(
   for (const i of idiomasInstalados(estado.modelos)) {
     const atual = vozEscolhida(estado.modelos, p, i.base)!;
     const sufixo = i.base === "en" ? "" : ` em ${i.nome}`;
-    // Escolher a voz, só onde há mais de uma.
+    // Escolher a voz, só onde há mais de uma. Como no menu da aba Voz, escolher uma voz natural
+    // também a liga (com a voz do sistema escolhida, nenhuma é a atual).
     if (i.vozes.length > 1) {
       for (const v of i.vozes) {
+        const emUso = p[i.pref] && v.id === atual.id;
         lista.push({
           id: `voz-natural-${v.id}`,
           titulo: `Voz${sufixo}: ${v.nome}`,
           grupo: "Voz",
-          dica: v.id === atual.id ? `atual · ${descreverVoz(v)}` : descreverVoz(v),
+          dica: emUso ? `atual · ${descreverVoz(v)}` : descreverVoz(v),
           palavras,
-          executar: () => mudar({ [i.escolha]: v.id }),
+          executar: () => mudar({ [i.pref]: true, [i.escolha]: v.id }),
         });
       }
     }

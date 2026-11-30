@@ -262,6 +262,7 @@ mod tests {
         nome: "V",
         idioma: "en-US",
         genero: Genero::Feminina,
+        nota: None,
     }];
 
     /// Monta um modelo de teste com dois arquivos (um deles um pacote) e a rede que os serve.
