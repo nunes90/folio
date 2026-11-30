@@ -1250,3 +1250,9 @@ retirado em `chore/sem-orca`): são histórico, não instrução.
   Cada opção diz o modelo e a nota do autor, para comparar antes de ouvir: `VozDoCatalogo::nota` traz as do Kokoro
   (VOICES.md: Heart A, Bella A−, Michael C+, Isabella e George C); o português e o Piper não têm nota oficial e ficam
   sem (números honestos). A nota mede os dados de treino, não o que se ouve: a amostra continua sendo o teste.
+- **Virada de página sem piscar** (branch `fix/virada-sem-piscar`): o que ficou de fora das animações sem piscar.
+  Com o renderizador DMABUF, todas as viradas (deslizar, virar, esmaecer) piscavam e pareciam aceleradas: a área
+  voltava a aparecer e a animação entregue ao compositor chegava 2 ou 3 quadros depois, com a página nova parada
+  nesse meio, e de 100 ms sobrava só o fim. Agora `animarVirada` usa `animarQuadros` (que ganhou um `AbortSignal`:
+  `cancelarVirada` para os quadros e devolve a área sem transform na hora) e `estiloDaVirada` calcula o estilo em
+  cada ponto do movimento, no lugar dos keyframes.

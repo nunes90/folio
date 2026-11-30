@@ -1,3 +1,4 @@
+import { cancelarVirada } from "../lib/virada";
 import {
   cleanup,
   fireEvent,
@@ -156,14 +157,15 @@ describe("MolduraLeitor", () => {
     const { component } = renderizar();
     const area = document.querySelector<HTMLElement>("[data-area-livro]")!;
     const animar = vi.spyOn(area, "animate");
-    const ordem: string[] = [];
-    animar.mockImplementation(() => {
-      ordem.push("animou");
-      return { cancel() {} } as unknown as Animation;
-    });
-    await component.virarPagina("direita", () => ordem.push("navegou"));
-    expect(ordem).toEqual(["navegou", "animou"]);
-    expect(animar.mock.calls[0]![0]).toEqual([{ opacity: 0 }, { opacity: 1 }]);
+    let durante = "";
+    await component.virarPagina("direita", () => (durante = area.style.opacity));
+    // Escondida enquanto a página nova carrega; logo depois, o começo do esmaecimento, na mesma
+    // tarefa (pela thread principal: sem quadro com a página nova parada, a piscada).
+    expect(durante).toBe("0");
+    expect(area.style.opacity).toBe("0");
+    expect(animar).not.toHaveBeenCalled();
+    cancelarVirada();
+    expect(area.style.opacity).toBe("");
     preferencias.virada = "nenhuma";
   });
 

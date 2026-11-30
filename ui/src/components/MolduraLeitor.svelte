@@ -22,7 +22,7 @@
   } from "../lib/meta.svelte";
   import { ATRIBUTO_AREA, ATRIBUTO_TELA } from "../lib/transicao";
   import { preferencias } from "../lib/preferencias.svelte";
-  import { animarVirada, cancelarVirada, quadrosDaVirada, type Sentido } from "../lib/virada";
+  import { animarVirada, cancelarVirada, estiloDaVirada, type Sentido } from "../lib/virada";
   import { curva, duracao } from "../lib/animacao";
 
   // Estrutura comum aos leitores de EPUB e PDF: os mesmos botões nos mesmos lugares, os mesmos
@@ -479,12 +479,13 @@
     cancelarVirada();
     // Virar a página é seguir lendo: o "onde você parou" já cumpriu o papel.
     continuacaoAberta = false;
-    const animar = duracao("curta") > 0 && quadrosDaVirada(preferencias.virada, sentido) !== null;
+    const animar = duracao("curta") > 0 && estiloDaVirada(preferencias.virada, sentido, 0) !== null;
     if (animar) areaEl.style.opacity = "0";
     try {
       await navegar();
     } finally {
-      // Volta ao normal na mesma tarefa em que a animação começa: não há quadro intermediário.
+      // Volta ao normal na mesma tarefa em que a animação aplica o começo (animarVirada, pela
+      // thread principal): não há quadro com a página nova parada.
       if (animar) areaEl.style.opacity = "";
     }
     animarVirada(areaEl, preferencias.virada, sentido);

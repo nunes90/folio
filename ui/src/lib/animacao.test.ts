@@ -74,3 +74,23 @@ describe("animarQuadros (pela thread principal)", () => {
     expect(vistos).toEqual([1]);
   });
 });
+
+describe("animarQuadros cancelado", () => {
+  it("para de aplicar quadros e termina", async () => {
+    vi.useFakeTimers({ toFake: ["requestAnimationFrame", "performance"] });
+    try {
+      const vistos: number[] = [];
+      const controle = new AbortController();
+      const fim = animarQuadros(100, (t) => vistos.push(t), controle.signal);
+      await vi.advanceTimersByTimeAsync(20);
+      const antes = vistos.length;
+      controle.abort();
+      await vi.advanceTimersByTimeAsync(200);
+      await fim;
+      expect(vistos.length).toBe(antes);
+      expect(vistos.at(-1)).toBeLessThan(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

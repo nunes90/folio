@@ -20,7 +20,7 @@
   } from "../lib/foliate";
   import { duracao } from "../lib/animacao";
   import { preferencias } from "../lib/preferencias.svelte";
-  import { animarVirada, cancelarVirada, quadrosDaVirada } from "../lib/virada";
+  import { animarVirada, cancelarVirada, estiloDaVirada } from "../lib/virada";
   import Carregando from "./Carregando.svelte";
   import { irParaFracao as irAte } from "../lib/posicao";
   import type { Destaque } from "../lib/biblioteca";
@@ -204,7 +204,7 @@
   export async function virar(sentido: "esquerda" | "direita") {
     destaques.esconder();
     cancelarVirada();
-    const animar = duracao("curta") > 0 && quadrosDaVirada(preferencias.virada, sentido) !== null;
+    const animar = duracao("curta") > 0 && estiloDaVirada(preferencias.virada, sentido, 0) !== null;
     if (animar) palco.style.opacity = "0";
     try {
       await (sentido === "esquerda" ? view?.goLeft() : view?.goRight());
