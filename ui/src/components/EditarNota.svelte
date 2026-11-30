@@ -2,6 +2,7 @@
   // Diálogo da nota de um destaque: o trecho (como citação) e um campo de texto. Salvar com o
   // campo vazio apaga a nota (o destaque fica). Ctrl+Enter salva, Esc cancela.
   import { resumo } from "../lib/destaques";
+  import { abrirDialogo } from "../lib/dialogo";
 
   let {
     aberto,
@@ -27,8 +28,7 @@
     if (aberto && !dialogo.open) {
       nota = valorInicial;
       salvando = false;
-      if (dialogo.showModal) dialogo.showModal();
-      else dialogo.open = true; // jsdom (testes) não tem showModal
+      void abrirDialogo(dialogo);
       campo.focus();
     } else if (!aberto && dialogo.open) {
       fechar();

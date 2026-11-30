@@ -222,29 +222,8 @@ dialog.modal {
   border-color: var(--borda);
 }
 
-dialog.modal[open] {
-  animation: entrar-dialogo var(--duracao-media) var(--curva);
-}
-
 dialog.modal::backdrop {
   background: rgb(0 0 0 / 50%);
-}
-
-dialog.modal[open]::backdrop {
-  animation: esmaecer var(--duracao-media) var(--curva);
-}
-
-@keyframes entrar-dialogo {
-  from {
-    opacity: 0;
-    transform: translateY(0.5rem) scale(0.98);
-  }
-}
-
-@keyframes esmaecer {
-  from {
-    opacity: 0;
-  }
 }
 
 /* Visível só para leitores de tela (ex.: regiões aria-live). */

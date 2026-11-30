@@ -59,3 +59,30 @@ export function aplicarAnimacao(reduzido: boolean, raiz = document.documentEleme
   }
   raiz.style.setProperty("--curva", CURVA_CSS);
 }
+
+/**
+ * Anima pela thread principal: `aplicar(t)` a cada quadro, com `t` de 0 a 1 (o tempo, sem curva:
+ * quem aplica escolhe). O estado inicial (`t = 0`) é aplicado na hora, antes da pintura.
+ *
+ * Por que não `element.animate` nem CSS: no WebKitGTK com o renderizador DMABUF, a animação
+ * entregue ao compositor começa com a camada no estado final ou vazia, e o elemento aparece
+ * pronto, some e só então entra (a piscada). Escrever o estilo a cada quadro custa uma pintura
+ * por quadro, mas o primeiro quadro é sempre o certo. Só transform e opacity, como sempre.
+ */
+export function animarQuadros(ms: number, aplicar: (t: number) => void): Promise<void> {
+  if (ms <= 0) {
+    aplicar(1);
+    return Promise.resolve();
+  }
+  aplicar(0);
+  const inicio = performance.now();
+  return new Promise((pronto) => {
+    const quadro = (agora: number) => {
+      const t = Math.min(1, Math.max(0, (agora - inicio) / ms));
+      aplicar(t);
+      if (t < 1) requestAnimationFrame(quadro);
+      else pronto();
+    };
+    requestAnimationFrame(quadro);
+  });
+}

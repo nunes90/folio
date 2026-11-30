@@ -4,6 +4,8 @@
   // clique fora o fecham e devolvem o foco ao texto. "Ir até a nota" leva ao lugar dela no livro
   // (Alt+← volta).
   import { tick } from "svelte";
+  import { duracao } from "../lib/animacao";
+  import { esmaecer } from "../lib/transicoes";
   import type { Nota } from "../lib/notas";
 
   let {
@@ -50,6 +52,7 @@
 
 <div
   class="balao-nota"
+  in:esmaecer={{ duration: duracao("curta") }}
   class:abaixo
   role="dialog"
   aria-modal="false"
@@ -84,7 +87,6 @@
     background: var(--card);
     box-shadow: var(--sombra);
     transform: translateY(calc(-100% - 0.5rem));
-    animation: surgir var(--duracao-curta) var(--curva);
   }
 
   .balao-nota.abaixo {
@@ -100,12 +102,6 @@
 
   :global([data-tema="alto-contraste"]) .balao-nota {
     border-color: var(--borda);
-  }
-
-  @keyframes surgir {
-    from {
-      opacity: 0;
-    }
   }
 
   h2 {

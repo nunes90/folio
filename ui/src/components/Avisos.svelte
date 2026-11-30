@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { fade, fly } from "svelte/transition";
+  import { deslizar, esmaecer } from "../lib/transicoes";
   import { curva, duracao } from "../lib/animacao";
   import { avisos, dispensar, DURACAO_AVISO_MS, type Aviso } from "../lib/avisos.svelte";
   import Icone from "./Icone.svelte";
@@ -58,8 +58,8 @@
       <li
         class={aviso.tipo}
         use:temporizar={aviso}
-        in:fly={{ y: 12, duration: duracao("media"), easing: curva }}
-        out:fade={{ duration: duracao("curta"), easing: curva }}
+        in:deslizar={{ y: 12, duration: duracao("media"), easing: curva }}
+        out:esmaecer={{ duration: duracao("curta"), easing: curva }}
       >
         <p>{aviso.texto}</p>
         {#if aviso.acao}

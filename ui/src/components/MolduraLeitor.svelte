@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, tick, untrack, type Snippet } from "svelte";
-  import { fade, type TransitionConfig } from "svelte/transition";
+  import { deslizar, esmaecer } from "../lib/transicoes";
   import { sistema } from "../lib/ambiente.svelte";
   import { cartoesEmbaixo } from "../lib/destaques";
   import { medirRotulos, type EstadoRotulos } from "../lib/densidade";
@@ -131,14 +131,6 @@
 
   // A fitinha do marcador desce um pouco ao aparecer (e sobe ao sumir): só opacity e transform,
   // com a duração da casa (zerada com movimento reduzido).
-  function fitaEntra(_no: Element): TransitionConfig {
-    return {
-      duration: duracao("media"),
-      easing: curva,
-      css: (t) => `opacity: ${t}; transform: translateY(${(t - 1) * 0.5}rem)`,
-    };
-  }
-
   // "Mais opções" (M26a): o que não se usa em toda sessão sai da barra (fica também na paleta
   // e no atalho). O modo foco continua na barra.
   const itensDoMenu = $derived.by(() => {
@@ -642,7 +634,7 @@
 
   {#if marcada}
     <!-- Decorativa: o leitor de tela ouve "Página marcada." ao marcar, e o menu ⋯ diz o estado. -->
-    <span class="fita" aria-hidden="true" transition:fitaEntra>
+    <span class="fita" aria-hidden="true" transition:deslizar={{ y: -0.5, unidade: "rem", duration: duracao("media"), easing: curva }}>
       <Icone nome="marcador" preenchido />
     </span>
   {/if}
@@ -695,7 +687,7 @@
       class="veu"
       aria-hidden="true"
       onclick={fecharPainel}
-      transition:fade={{ duration: duracao("media"), easing: curva }}
+      transition:esmaecer={{ duration: duracao("media"), easing: curva }}
     ></div>
   {/if}
 
@@ -824,6 +816,9 @@
     background: var(--destaque);
     transform-origin: left;
     transition: transform var(--duracao-media) var(--curva);
+    /* Camada própria de antemão: criada só quando a transição começa, o WebKitGTK com o
+       renderizador DMABUF a mostrava vazia por 2 ou 3 quadros (a barra piscava a cada página). */
+    will-change: transform;
   }
 
   h1 {
@@ -996,6 +991,8 @@
 
   .foco header,
   .foco footer {
+    /* Camada própria de antemão (ver .progresso-leitura): as barras não piscam ao se revelar. */
+    will-change: transform, opacity;
     position: absolute;
     inset-inline: 0;
     z-index: 3;
@@ -1093,6 +1090,7 @@
     padding-block-end: 0.35rem;
     pointer-events: none;
     transition: opacity var(--duracao-media) var(--curva);
+    will-change: opacity;
   }
 
   .revelada .area-status {

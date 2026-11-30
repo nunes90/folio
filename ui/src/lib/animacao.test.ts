@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { aplicarAnimacao, CURVA_CSS, curva, curvaLinearCss, DURACOES } from "./animacao";
+import { describe, expect, it, vi } from "vitest";
+import { animarQuadros, aplicarAnimacao, CURVA_CSS, curva, curvaLinearCss, DURACOES } from "./animacao";
 
 describe("curva (mola criticamente amortecida)", () => {
   it("vai de 0 a 1 exatamente", () => {
@@ -42,5 +42,35 @@ describe("aplicarAnimacao", () => {
     for (const nome of Object.keys(DURACOES)) {
       expect(raiz.style.getPropertyValue(`--duracao-${nome}`)).toBe("0ms");
     }
+  });
+});
+
+describe("animarQuadros (pela thread principal)", () => {
+  it("chama aplicar a cada quadro, de 0 a 1, e termina em 1", async () => {
+    vi.useFakeTimers({ toFake: ["requestAnimationFrame", "performance"] });
+    try {
+      const vistos: number[] = [];
+      const fim = animarQuadros(100, (t) => vistos.push(t));
+      await vi.advanceTimersByTimeAsync(200);
+      await fim;
+      expect(vistos[0]).toBe(0);
+      expect(vistos.at(-1)).toBe(1);
+      expect(vistos.length).toBeGreaterThan(3);
+      for (let i = 1; i < vistos.length; i++) expect(vistos[i]).toBeGreaterThanOrEqual(vistos[i - 1]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("aplica o estado inicial na hora, antes do primeiro quadro", () => {
+    const vistos: number[] = [];
+    void animarQuadros(100, (t) => vistos.push(t));
+    expect(vistos).toEqual([0]);
+  });
+
+  it("sem duração (movimento reduzido), vai direto ao fim", async () => {
+    const vistos: number[] = [];
+    await animarQuadros(0, (t) => vistos.push(t));
+    expect(vistos).toEqual([1]);
   });
 });

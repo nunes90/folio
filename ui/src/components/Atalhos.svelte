@@ -1,5 +1,6 @@
 <script lang="ts">
   import { NOMES_CONTEXTO, porGrupo, type Atalho, type Contexto } from "../lib/atalhos";
+  import { abrirDialogo } from "../lib/dialogo";
 
   let {
     contexto,
@@ -17,9 +18,7 @@
   $effect(() => {
     if (aberto && !dialogo.open) {
       anuncio = "";
-      // showModal não existe no jsdom (testes); lá basta marcar como aberto.
-      if (dialogo.showModal) dialogo.showModal();
-      else dialogo.open = true;
+      void abrirDialogo(dialogo);
     } else if (!aberto && dialogo.open) {
       dialogo.close();
     }

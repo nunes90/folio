@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Colecao } from "../lib/biblioteca";
+  import { abrirDialogo } from "../lib/dialogo";
 
   // "Adicionar à coleção…": uma caixa por coleção (marcar ou desmarcar já aplica) e um campo
   // para criar uma coleção nova, que já entra marcada. Concluir ou Esc fecham.
@@ -32,8 +33,7 @@
     if (aberto && !dialogo.open) {
       nova = "";
       erro = null;
-      if (dialogo.showModal) dialogo.showModal();
-      else dialogo.open = true; // jsdom (testes) não tem showModal
+      void abrirDialogo(dialogo);
     } else if (!aberto && dialogo.open) {
       fechar();
     }

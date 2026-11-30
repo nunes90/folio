@@ -2,6 +2,7 @@
   // A pausa suave ao cumprir a meta da sessão (M20b): o que foi lido e o que fazer agora. Sem
   // alarme nem comemoração: um diálogo calmo, com "Continuar lendo" em foco (Enter ou Esc segue).
   import { nomeDaMeta, textoDoResumo, type Resumo } from "../lib/meta.svelte";
+  import { abrirDialogo } from "../lib/dialogo";
 
   let {
     resumo,
@@ -23,8 +24,7 @@
   $effect(() => {
     if (resumo && !dialogo.open) {
       escolha = null;
-      if (dialogo.showModal) dialogo.showModal();
-      else dialogo.open = true; // jsdom (testes) não tem showModal
+      void abrirDialogo(dialogo);
       continuar.focus();
     } else if (!resumo && dialogo.open) {
       fechar();

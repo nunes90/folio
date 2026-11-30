@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { fade } from "svelte/transition";
+  import { esmaecer } from "../lib/transicoes";
   import { curva, duracao } from "../lib/animacao";
 
   // Aviso de carregamento, igual para EPUB e PDF. Só aparece se a espera passar de
@@ -19,7 +19,7 @@
 
 <div class="carregando" role="status">
   {#if visivel}
-    <p transition:fade={{ duration: duracao("media"), easing: curva }}>{texto}</p>
+    <p transition:esmaecer={{ duration: duracao("media"), easing: curva }}>{texto}</p>
   {/if}
 </div>
 

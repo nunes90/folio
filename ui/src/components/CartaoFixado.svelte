@@ -3,7 +3,7 @@
   // capítulo e a nota, para ler outro ponto do livro com ele à vista. Igual no EPUB e no PDF;
   // a MolduraLeitor põe os cartões numa coluna à direita do livro (numa janela que não tem
   // largura para ela, numa faixa embaixo dele).
-  import { fly } from "svelte/transition";
+  import { deslizar } from "../lib/transicoes";
   import type { Destaque } from "../lib/biblioteca";
   import { curva, duracao } from "../lib/animacao";
   import { hexDaCor, nomeDaCor, nomeDoMotivo } from "../lib/destaques";
@@ -29,7 +29,7 @@
   class="cartao"
   aria-labelledby="titulo-fixado-{destaque.id}"
   style:--cor-destaque={hexDaCor(destaque.cor)}
-  transition:fly={{ x: 16, duration: duracao("media"), easing: curva }}
+  transition:deslizar={{ x: 16, duration: duracao("media"), easing: curva }}
 >
   <h2 id="titulo-fixado-{destaque.id}">Fixado</h2>
   <blockquote>{destaque.trecho}</blockquote>

@@ -4,7 +4,7 @@
   // foco vai ao primeiro item; ↑↓/Home/End andam; Enter ou espaço escolhem; Esc fecha e devolve
   // o foco ao botão; Tab e um clique fora fecham. Itens de liga/desliga são menuitemcheckbox.
   import { tick } from "svelte";
-  import { fade } from "svelte/transition";
+  import { esmaecer } from "../lib/transicoes";
   import { curva, duracao } from "../lib/animacao";
   import Icone from "./Icone.svelte";
 
@@ -95,7 +95,7 @@
       aria-label="Mais opções"
       tabindex="-1"
       onkeydown={aoTeclar}
-      transition:fade={{ duration: duracao("curta"), easing: curva }}
+      transition:esmaecer={{ duration: duracao("curta"), easing: curva }}
     >
       {#each itens as item (item.id)}
         <li role="none">

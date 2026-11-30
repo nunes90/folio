@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import { abrirDialogo } from "../lib/dialogo";
 
   let {
     aberto,
@@ -29,8 +30,7 @@
   $effect(() => {
     if (aberto && !dialogo.open) {
       confirmado = false;
-      if (dialogo.showModal) dialogo.showModal();
-      else dialogo.open = true; // jsdom (testes) não tem showModal
+      void abrirDialogo(dialogo);
       // Foco em Cancelar: um Enter distraído não confirma uma ação destrutiva.
       cancelar.focus();
     } else if (!aberto && dialogo.open) {

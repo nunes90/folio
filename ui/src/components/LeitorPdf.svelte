@@ -1835,6 +1835,9 @@
     pointer-events: none;
     opacity: var(--veu-opacidade);
     transition: opacity var(--duracao-media) var(--curva);
+    /* Camadas próprias de antemão (o véu e o furo): criadas só quando a transição começa, o
+       WebKitGTK com o renderizador DMABUF as mostrava vazias por 2 ou 3 quadros. */
+    will-change: opacity;
   }
 
   .conteiner :global(.camada-ideia.escondida),
@@ -1857,6 +1860,7 @@
     transform-origin: 0 0;
     box-shadow: 0 0 0 200000px var(--veu-ideia);
     transition: transform var(--duracao-media) var(--curva);
+    will-change: transform;
   }
 
   .nota {

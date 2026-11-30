@@ -5,6 +5,8 @@
   // rouba o foco (a seleção continua); aberta pelo teclado (Ctrl+D), o foco vai para a
   // primeira cor. Alt+↑/↓ trocam de frase e Alt+Shift+↑/↓ encolhem ou estendem o trecho.
   import { tick } from "svelte";
+  import { duracao } from "../lib/animacao";
+  import { esmaecer } from "../lib/transicoes";
   import type { CorDestaque, MotivoDestaque } from "../lib/biblioteca";
   import type { MudancaDeTrecho } from "../lib/controleDestaques.svelte";
   import { CORES_DESTAQUE, MOTIVOS } from "../lib/destaques";
@@ -116,6 +118,7 @@
 
 <div
   class="barra-destaque"
+  in:esmaecer={{ duration: duracao("curta") }}
   role="toolbar"
   aria-label="Destaque"
   tabindex="-1"
@@ -208,7 +211,6 @@
     background: var(--card);
     box-shadow: var(--sombra);
     transform: translateY(calc(-100% - 0.5rem));
-    animation: surgir var(--duracao-curta) var(--curva);
   }
 
   .barra-destaque.abaixo {
@@ -217,12 +219,6 @@
 
   :global([data-tema="alto-contraste"]) .barra-destaque {
     border-color: var(--borda);
-  }
-
-  @keyframes surgir {
-    from {
-      opacity: 0;
-    }
   }
 
   button {
