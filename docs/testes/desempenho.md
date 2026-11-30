@@ -52,6 +52,24 @@ seguida. Em troca, PDFs escaneados ficariam menos nítidos com zoom.
 atual), ~65 MB em PDFs de sumário enorme. Adiado: mexe em tudo o que usa a seção atual e depende de o sumário estar em
 ordem de página.
 
+## A biblioteca com muitos livros
+`FOLIO_MEDIR_BIBLIOTECA=5000 ./virtual.sh npm test`, em `e2e/`: enche o banco da sessão com 5000 livros e mede o tempo
+de voltar à biblioteca, o layout, a rolagem, a busca e a **memória anônima** da página com a grade inicial (120 cartões),
+depois de rolar 40 telas e com a grade inteira (End). `FOLIO_MEDIR_SEM_CAMADAS=1` tira o `will-change` das capas
+(a camada própria de cada uma, contra a piscada no hover), para comparar.
+
+Medido em nov/2026, tela virtual sem GPU, duas rodadas de cada (o ruído entre rodadas iguais ficou em 1 a 4 MB):
+
+| | com `will-change` | sem | diferença |
+|---|---|---|---|
+| grade inicial (120 cartões) | 283 / 279 MB | 281 / 284 MB | nenhuma |
+| depois de rolar 40 telas | 319 / 315 MB | 315 / 316 MB | nenhuma |
+| grade inteira (5001 cartões) | 732 / 734 MB | 696 / 695 MB | +37 MB (~7 KB por capa) |
+| End até a grade inteira | 2,5 / 2,4 s | 2,0 / 2,0 s | +0,45 s |
+
+As camadas ficam: custam só com milhares de cartões desenhados, e a piscada no hover se vê sempre. Com GPU, a camada
+fora da tela custa menos (só os blocos perto da área visível têm textura): estes números são o caso pessimista.
+
 ## Cenários
 | # | Cenário | O que medir | Aceitável |
 |---|---|---|---|
